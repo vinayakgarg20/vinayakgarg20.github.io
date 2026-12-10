@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%225%22 fill=%22%234b3a8c%22/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add("js");</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xenium viewer performance · Vinayak Garg</title>
+<meta name="description" content="How I found six root causes behind a slow, memory-hungry 10x Xenium viewer and fixed them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="../">Vinayak Garg</a>
+  <nav aria-label="Site">
+    <ul>
+      <li><a href="../#work">Work</a></li>
+      <li><a href="../#open-source">Open source</a></li>
+      <li><a href="../#contact">Contact</a></li>
+    </ul>
+  </nav>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+
+<main>
+<section class="case-hero">
+  <a class="back" href="../#work">← All work</a>
+  <h1>Making a 10x Xenium viewer run on ordinary laptops</h1>
+  <div class="meta">Sep 2025 – Nov 2026 · Amaranth Medical Analytics · React, deck.gl, OpenSeadragon</div>
+  <p class="tldr">Our Xenium viewer used to peak at <b>5 GB</b> of memory and crash on low-RAM machines. I found six separate causes. The biggest was a render loop that had nothing to do with Xenium. After the fixes, cells settle after a zoom in under a second instead of 14.8 to 42 seconds.</p>
+  <div class="case-art"><canvas data-art="xenium" data-hold aria-hidden="true"></canvas></div>
+  <p class="case-art-cap">React commits in 8 seconds of doing nothing, before and after the render loop fix, 348 and 3. Ticks are spaced at their average rate.</p>
+</section>
+
+<section class="cs">
+  <h2>Context</h2>
+  <div class="body">
+  <p>10x Xenium records where each transcript of every gene in its panel sits in a tissue section. One of our slides had 254,480 cells and 142.7 million transcripts. Users switch gene panels, colour cells by cluster or expression, and pan across the whole section at full resolution, with the morphology image underneath.</p>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>The hard part</h2>
+  <div class="body">
+  <p>It looked like one problem and it was really six. Panning felt sticky, memory kept climbing, cells took 14.8 to 42 seconds to appear after a zoom, and on low-RAM machines the tab crashed. The cell and transcript data also arrived as JSON, which is heavy to send and heavy to hold.</p>
+  <p>Each symptom had more than one possible cause, so guessing would have meant shipping fixes that didn't fix anything. I built a small harness that drove the viewer through the same pan and zoom sequence every time and recorded React commits, long tasks, CPU and heap. Then I ruled causes in or out one at a time.</p>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>What I found and fixed</h2>
+  <div class="body">
+  <ul>
+    <li><b>A viewer-wide render loop.</b> A layer hook returned new function identities on every render, an effect depended on those functions, and the effect updated state, so it kept triggering itself. Idle, the viewer did 348 React commits in 8 seconds. Making the callbacks stable brought that to 3.</li>
+    <li><b>Panels clamped to the wrong image.</b> The cell and transcript panels limited the viewport to the size of a hidden image instead of the one on screen, so nothing loaded past a certain point. Fixing it took the visible cell total on one slide from 135,090 to 254,480.</li>
+    <li><b>A slow tile pipeline.</b> Handing OpenSeadragon the already-decoded canvas cut time in the tile source from 660 ms to 50 ms, and main-thread busy time from 1,130 ms to 395 ms.</li>
+    <li><b>Long tasks during pan.</b> Each pan used to cause 6 long tasks adding up to 410 ms. A first fix got that to one task of 71 ms, and a second got it to zero.</li>
+    <li><b>Level of detail by render budget.</b> Instead of dropping cells past a fixed zoom, every layer now shares one vertex budget. At 0.4x zoom the viewer draws 31,208 cells instead of 7,802, and while panning it refines 94% of the cells in view instead of 37%.</li>
+    <li><b>JSON to a binary format.</b> Cell and transcript data moved off JSON, so the viewer stopped parsing and holding large text payloads.</li>
+  </ul>
+
+  <figure>
+    <svg viewBox="0 0 720 260" role="img" aria-label="Diagram of the viewer's frame pipeline, from data load through tile decode, React state and deck.gl layers to the GPU, with the six fixes marked on the stage where each one landed.">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#121214"/></marker></defs>
+      <g font-family="Inter Tight, Helvetica, Arial, sans-serif" font-size="13" fill="#121214">
+        <rect x="20" y="40" width="120" height="56" fill="#f3f2ef" stroke="#121214"/><text x="80" y="64" text-anchor="middle" font-weight="600">Data</text><text x="80" y="82" text-anchor="middle" fill="#6a6a70">cells, transcripts</text>
+        <rect x="160" y="40" width="120" height="56" fill="#f3f2ef" stroke="#121214"/><text x="220" y="64" text-anchor="middle" font-weight="600">Tiles</text><text x="220" y="82" text-anchor="middle" fill="#6a6a70">OpenSeadragon</text>
+        <rect x="300" y="40" width="120" height="56" fill="#f3f2ef" stroke="#121214"/><text x="360" y="64" text-anchor="middle" font-weight="600">React state</text><text x="360" y="82" text-anchor="middle" fill="#6a6a70">panels, layers</text>
+        <rect x="440" y="40" width="120" height="56" fill="#f3f2ef" stroke="#121214"/><text x="500" y="64" text-anchor="middle" font-weight="600">deck.gl</text><text x="500" y="82" text-anchor="middle" fill="#6a6a70">cell layers</text>
+        <rect x="580" y="40" width="120" height="56" fill="#f3f2ef" stroke="#121214"/><text x="640" y="64" text-anchor="middle" font-weight="600">GPU</text><text x="640" y="82" text-anchor="middle" fill="#6a6a70">frame</text>
+        <path d="M140,68 L158,68" stroke="#121214" marker-end="url(#a)"/><path d="M280,68 L298,68" stroke="#121214" marker-end="url(#a)"/><path d="M420,68 L438,68" stroke="#121214" marker-end="url(#a)"/><path d="M560,68 L578,68" stroke="#121214" marker-end="url(#a)"/>
+        <g fill="#4b3a8c">
+          <path d="M80,100 L80,128" stroke="#4b3a8c"/><text x="80" y="146" text-anchor="middle">JSON → binary</text>
+          <path d="M220,100 L220,128" stroke="#4b3a8c"/><text x="220" y="146" text-anchor="middle">decoded canvas</text><text x="220" y="164" text-anchor="middle">660 → 50 ms</text><text x="220" y="186" text-anchor="middle">long tasks per pan</text><text x="220" y="204" text-anchor="middle">6 → 0</text>
+          <path d="M360,100 L360,128" stroke="#4b3a8c"/><text x="360" y="146" text-anchor="middle">render loop</text><text x="360" y="164" text-anchor="middle">348 → 3 commits</text><text x="360" y="186" text-anchor="middle">viewport clamp</text><text x="360" y="204" text-anchor="middle">135k → 254k cells</text>
+          <path d="M500,100 L500,128" stroke="#4b3a8c"/><text x="500" y="146" text-anchor="middle">render budget LOD</text><text x="500" y="164" text-anchor="middle">7,802 → 31,208 cells</text>
+        </g>
+        <text x="360" y="238" text-anchor="middle" fill="#6a6a70">Where each fix landed in the frame pipeline</text>
+      </g>
+    </svg>
+    <figcaption>Six causes, spread across four stages of the frame pipeline.</figcaption>
+  </figure>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>Results</h2>
+  <div class="body">
+  <table class="results">
+    <tr><th>What</th><th>Before</th><th>After</th></tr>
+    <tr><td>Cells settle after a zoom</td><td class="n">14.8–42 s</td><td class="n">0.3–1 s</td></tr>
+    <tr><td>React commits in 8 s, idle</td><td class="n">348</td><td class="n">3</td></tr>
+    <tr><td>Idle CPU, A/B test on our dev build</td><td class="n">96–98%</td><td class="n">0.8%</td></tr>
+    <tr><td>Peak heap, A/B test on our dev build</td><td class="n">1.3 GB</td><td class="n">0.34–0.67 GB</td></tr>
+    <tr><td>Time in the tile source</td><td class="n">660 ms</td><td class="n">50 ms</td></tr>
+    <tr><td>Long tasks per pan</td><td class="n">6 (410 ms)</td><td class="n">0</td></tr>
+    <tr><td>Cells drawn at 0.4x zoom</td><td class="n">7,802</td><td class="n">31,208</td></tr>
+    <tr><td>Visible cells on one slide</td><td class="n">135,090</td><td class="n">254,480</td></tr>
+  </table>
+  <p>An earlier render loop in the same viewer fired about 34 requests a second and grew the tab to around 11 GB. I fixed that one with 12 regression tests, so it can't quietly come back.</p>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>Beyond speed</h2>
+  <div class="body">
+  <p>Once the viewer was fast enough, I added what people kept asking for. A 10 µm gene density grid matches the raw counts exactly across 142,664,090 transcripts, and backfilling it for existing slides wrote 38 million rows in 48 seconds. With the ML team I also added H&amp;E to DAPI registration. Our run matched theirs to 0.00 px across 20,000 tissue points, after I fixed an input bug that had left a quarter of the tissue 660 to 985 px off.</p>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>What I'd do next</h2>
+  <div class="body">
+  <p>What's left is network latency, not rendering. Chunks are still fetched one after another, only a few tiles load at once, and every request waits on a fresh signed URL. I'd fetch in parallel and cache the signing.</p>
+
+  <p class="note">The code is private, so this page shows the design and the measured results instead of source. Every number comes from a merged pull request description or my benchmark notes, and I'm happy to walk through any of them.</p>
+  </div>
+</section>
+
+<div class="next-case"><a href="zarr-parquet.html">← GeoJSON to Zarr and Parquet</a><a href="magic-annotator.html">Next: Magic Annotator →</a></div>
+</main>
+
+<footer class="foot"><p>Last updated 10 December 2026.</p></footer>
+<script src="../js/data.js" defer></script>
+<script src="../js/art.js" defer></script>
+<script src="../js/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%225%22 fill=%22%234b3a8c%22/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add("js");</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU pipelines and AI agents · Vinayak Garg</title>
+<meta name="description" content="Cutting whole-slide cell detection from 19 h 53 min to 58 min, and how I ship with parallel Claude Code agents behind tests and CI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="../">Vinayak Garg</a>
+  <nav aria-label="Site">
+    <ul>
+      <li><a href="../#work">Work</a></li>
+      <li><a href="../#open-source">Open source</a></li>
+      <li><a href="../#contact">Contact</a></li>
+    </ul>
+  </nav>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+
+<main>
+<section class="case-hero">
+  <a class="back" href="../#work">← All work</a>
+  <h1>GPU job pipelines, and how I ship with AI agents</h1>
+  <div class="meta">2025 – 2026 · Amaranth Medical Analytics · Python, Celery, RabbitMQ, Docker, Claude Code</div>
+  <p class="tldr">Whole-slide cell detection went from <b>19 h 53 min to 58 min</b> once I found the TIFF reader was decoding 80 times more data than it needed. Over the same months I changed how I build software, and I now merge about 69 pull requests a month.</p>
+  <div class="case-art"><canvas data-art="pipeline" data-hold aria-hidden="true"></canvas></div>
+  <p class="case-art-cap">Illustration of read amplification. The old path decoded whole planes to use a few tiles, 12.4 TiB for 159 GiB in one job. The tiled reader decodes only the tiles a step uses.</p>
+</section>
+
+<section class="cs">
+  <h2>Context</h2>
+  <div class="body">
+  <p>Our platform runs vision models over whole slides, for cell detection, grading and phenotyping. Model jobs used to depend on a separate MLOps team. I built Celery and RabbitMQ pipelines that run the models on our own GPU workers, so a new job type no longer needs a handoff.</p>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>The hard part</h2>
+  <div class="body">
+  <p>Multiplex fluorescence slides are huge. One test image was 105 GiB, with 19 channels at 78,417 × 57,360 pixels, and cell detection on it took almost 20 hours. Most of that time wasn't the model.</p>
+  <p>I profiled every stage. The old path read whole image planes, and across one job it decoded 12.4 TiB to get 159 GiB of pixels it actually needed. That's an 80x read amplification. Writing results was slow too, with the final write taking 15,307 seconds.</p>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>What I built</h2>
+  <div class="body">
+  <ul>
+    <li><b>A tiled, streaming TIFF reader</b> that decodes only the tiles a step needs, instead of whole planes.</li>
+    <li><b>A direct write path</b> from the results DataFrame to Zarr and Parquet, which took the final write from 15,307 s to 105 s.</li>
+    <li><b>Per-stage profiling</b> built into the job, and optional multi-GPU runs.</li>
+    <li><b>The same answer as before.</b> Output stayed identical across all 396 output columns.</li>
+  </ul>
+
+  <figure>
+    <svg viewBox="0 0 720 210" role="img" aria-label="Diagram: the API puts a job on a RabbitMQ queue, a Celery GPU worker reads tiles with a streaming TIFF reader, runs the model, and writes a DataFrame straight to Zarr and Parquet in object storage, which the viewer reads.">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#121214"/></marker></defs>
+      <g font-family="Inter Tight, Helvetica, Arial, sans-serif" font-size="13" fill="#121214">
+        <rect x="20" y="60" width="90" height="56" fill="#f3f2ef" stroke="#121214"/><text x="65" y="93" text-anchor="middle" font-weight="600">API</text>
+        <rect x="130" y="60" width="100" height="56" fill="#f3f2ef" stroke="#121214"/><text x="180" y="84" text-anchor="middle" font-weight="600">RabbitMQ</text><text x="180" y="102" text-anchor="middle" fill="#6a6a70">job queue</text>
+        <rect x="250" y="30" width="320" height="116" fill="#f1f0ec" stroke="#4b3a8c" stroke-width="1.5"/><text x="410" y="50" text-anchor="middle" font-weight="600">Celery GPU worker</text>
+        <rect x="262" y="64" width="92" height="64" fill="#f3f2ef" stroke="#121214"/><text x="308" y="88" text-anchor="middle">tiled TIFF</text><text x="308" y="106" text-anchor="middle">reader</text>
+        <rect x="364" y="64" width="92" height="64" fill="#f3f2ef" stroke="#121214"/><text x="410" y="100" text-anchor="middle">model</text>
+        <rect x="466" y="64" width="92" height="64" fill="#f3f2ef" stroke="#121214"/><text x="512" y="88" text-anchor="middle">DataFrame →</text><text x="512" y="106" text-anchor="middle">Zarr, Parquet</text>
+        <rect x="600" y="60" width="100" height="56" fill="#f3f2ef" stroke="#121214"/><text x="650" y="84" text-anchor="middle" font-weight="600">Storage</text><text x="650" y="102" text-anchor="middle" fill="#6a6a70">→ viewer</text>
+        <path d="M110,88 L128,88" stroke="#121214" marker-end="url(#a)"/><path d="M230,88 L260,96" stroke="#121214" marker-end="url(#a)"/><path d="M354,96 L362,96" stroke="#121214" marker-end="url(#a)"/><path d="M456,96 L464,96" stroke="#121214" marker-end="url(#a)"/><path d="M570,88 L598,88" stroke="#121214" marker-end="url(#a)"/>
+        <text x="308" y="176" text-anchor="middle" fill="#4b3a8c">was 12.4 TiB decoded for 159 GiB used</text>
+        <text x="512" y="176" text-anchor="middle" fill="#4b3a8c">write 15,307 s → 105 s</text>
+      </g>
+    </svg>
+    <figcaption>Most of the gain came from reading and writing less, not from a faster model.</figcaption>
+  </figure>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>Results</h2>
+  <div class="body">
+  <table class="results">
+    <tr><th>What</th><th>Before</th><th>After</th></tr>
+    <tr><td>Whole-slide cell detection, one slide</td><td class="n">19 h 53 min</td><td class="n">58 min (20.5x)</td></tr>
+    <tr><td>Data decoded for one job</td><td class="n">12.4 TiB</td><td class="n">only the tiles needed</td></tr>
+    <tr><td>Final write</td><td class="n">15,307 s</td><td class="n">105 s</td></tr>
+    <tr><td>Output columns that changed</td><td class="n">n/a</td><td class="n">0 of 396</td></tr>
+    <tr><td>Phenotype clustering at 1.26M cells, steps other than UMAP</td><td class="n">minutes</td><td class="n">about 26 s</td></tr>
+  </table>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>How I work with AI agents</h2>
+  <div class="body">
+  <p>I write most of my code with Claude Code, and I don't hide that. I run several agents at once, each in its own git worktree on its own task. Nothing merges on an agent's word. Every change needs a test that fails on the old code and passes on the new code, and it has to clear the same CI gates as everyone else's, which means lint, strict TypeScript and copyright headers. I review every diff myself before it goes up.</p>
+  <p>I also wrote up how the team should work this way, covering how much context to give the agent, how to test what it writes, and how to write a test that would actually catch a regression. The rest of the team now works the same way.</p>
+
+  <table class="results">
+    <tr><th>Pull requests merged, company GitHub org</th><th>Count</th></tr>
+    <tr><td>July 2024 to June 2026, 24 months</td><td class="n">284, about 12 a month</td></tr>
+    <tr><td>July to November 2026, 5 months</td><td class="n">343, about 69 a month</td></tr>
+    <tr><td>All time, across 16 repositories, as of 10 December 2026</td><td class="n">642</td></tr>
+  </table>
+  <p>From October 2025 to October 2026 my commits were 39% of all the team's commits, up from 21% the year before, and I committed to 15 repositories instead of 2.</p>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>What I'd do next</h2>
+  <div class="body">
+  <p>With reading and writing fixed, the model itself is most of the run time now, so the next gain is on the GPU side, like better tile batching across the GPUs we already have.</p>
+
+  <p class="note">The code is private, so this page shows the design and the measured results instead of source. Every number comes from a merged pull request description, my benchmark notes or the GitHub API, and I'm happy to walk through any of them.</p>
+  </div>
+</section>
+
+<div class="next-case"><a href="magic-annotator.html">← Magic Annotator</a><a href="../#open-source">Open source work →</a></div>
+</main>
+
+<footer class="foot"><p>Last updated 10 December 2026.</p></footer>
+<script src="../js/data.js" defer></script>
+<script src="../js/art.js" defer></script>
+<script src="../js/site.js" defer></script>
+</body>
+</html>
