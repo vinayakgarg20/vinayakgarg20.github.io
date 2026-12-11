@@ -11,6 +11,7 @@ const SPLIT = 7;              // nuclei centres closer than this are one nucleus
 
 async function tilePixels(viewer, ch, q, r) {
   const res = await fetch(`${viewer.P.base}/c${ch}/0/${q}_${r}.jpg`);
+  if (!res.ok) throw new Error(`tile c${ch}/0/${q}_${r} answered ${res.status}`);
   const bmp = await createImageBitmap(await res.blob());
   const c = new OffscreenCanvas(bmp.width, bmp.height);
   const x = c.getContext("2d", { willReadFrequently: true });

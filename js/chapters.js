@@ -90,6 +90,11 @@ export function makeModes({ viewer, cells, readout, controls }) {
         this.result = await outlineAt(viewer, cells, pt);
         const r = this.result;
         say(r.ring ? `Outlined in ${r.ms.toFixed(0)} ms · ${fmt.format(Math.round(r.areaUm))} µm²${r.iou != null ? ` · overlap with 10x's outline ${(r.iou * 100).toFixed(0)}%` : ""}` : "Nothing to outline there. Try the middle of a cell.");
+      } catch (err) {
+        // a tile that didn't arrive: say so instead of leaving the old text up
+        this.result = null;
+        say("Couldn't read the image there. Click again.");
+        console.warn("outline failed:", err instanceof Error ? err.message : String(err));
       } finally { this.busy = false; viewer.redraw(); }
     },
     draw(view) {

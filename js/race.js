@@ -6,7 +6,8 @@
 // Time runs from the first request to typed arrays ready to draw; drawing isn't counted. Bytes are
 // what the network delivered, from the browser's Resource Timing entries.
 import * as zarr from "./vendor/zarrita/zarrita.js";
-import { asyncBufferFromUrl, parquetMetadataAsync, parquetRead } from "./vendor/hyparquet.js";
+import { parquetMetadataAsync, parquetRead } from "./vendor/hyparquet.js";
+import { rangeFile } from "./slide/remote-file.js";
 
 const NO_CACHE = { cache: "no-store" };
 
@@ -70,7 +71,7 @@ function wkbPolygonInto(bytes, out, o) {
   return o;
 }
 async function pqFile(url) {
-  const file = await asyncBufferFromUrl({ url, requestInit: NO_CACHE });
+  const file = await rangeFile(url, NO_CACHE);
   const metadata = await parquetMetadataAsync(file, { initialFetchSize: 1 << 16 });   // the footer is a few kB; the default prefetch is 512 kB
   return { file, metadata };
 }

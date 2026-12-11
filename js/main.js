@@ -20,7 +20,7 @@ async function start(host) {
     show(name) { document.querySelectorAll(`[data-control="${name}"]`).forEach((e) => e.classList.add("live")); },
     hide(name) { document.querySelectorAll(`[data-control="${name}"]`).forEach((e) => e.classList.remove("live")); },
   };
-  const { viewer, modes, frame } = await mountViewer(host, { reduce, controls });
+  const { viewer, cells: layer, modes, frame } = await mountViewer(host, { reduce, controls });
 
   // render budget control
   const budget = document.querySelector('[data-control="budget"] input');
@@ -47,10 +47,11 @@ async function start(host) {
   chapters.forEach((c) => io.observe(c));
   activate(chapters[0]);
 
-  setupRace(viewer, modes);
+  setupRace(viewer, layer, modes);
 }
 
-async function setupRace(viewer, modes) {
+// layer is the viewer's cell layer; inside, `cells` is the table's cells by format and task
+async function setupRace(viewer, layer, modes) {
   const box = document.querySelector('[data-control="race"]');
   const base = document.querySelector("#viewer").dataset.cells;
   const M = await (await fetch(`${base}/formats.json`)).json();
@@ -100,7 +101,11 @@ async function setupRace(viewer, modes) {
   btn.addEventListener("click", async () => {
     btn.disabled = true;
     viewer.loader.hold = true;
-    // let tile requests already in flight finish before the first timing starts
+    layer.hold = true;
+    // drop the cell layer's reads in flight and let image tiles finish, so the timings count only the
+    // race's own requests; the dropped cell tiles load again when the race is done
+    layer.cancel();
+    await layer.idle();
     while (viewer.loader.pending.size) await new Promise((r) => setTimeout(r, 50));
     const v0 = viewer.toSlide(0, 0), v1 = viewer.toSlide(viewer.state.W, viewer.state.H);
     const view = [Math.max(0, v0.x), Math.max(0, v0.y), Math.min(M.width, v1.x), Math.min(M.height, v1.y)];
@@ -134,9 +139,11 @@ async function setupRace(viewer, modes) {
     }
     note.textContent = `Done. Times are from this browser on this connection; run it again and they'll move a little.`;
     viewer.loader.hold = false;
+    layer.hold = false;
     viewer.redraw();
     modes.formats.colour(select.value);
     btn.disabled = false;
     btn.textContent = "Run it again";
   });
+  btn.disabled = false;   // the page ships it disabled until the readers above are ready
 }
