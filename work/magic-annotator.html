@@ -31,8 +31,25 @@
   <h1>Magic Annotator, one-click segmentation in the browser</h1>
   <div class="meta">Oct 2024 – 2025 · Amaranth Medical Analytics · TypeScript, ONNX Runtime Web, WebGPU, OpenSeadragon</div>
   <p class="tldr">Pathologists used to trace cells, blood vessels and tissue by hand, which took up to 3 minutes per annotation. Magic Annotator runs a segmentation model in their own browser on WebGPU. They click once and get an outline in <b>about 2 seconds</b>.</p>
-  <div class="case-art"><canvas data-art="magic" data-hold aria-hidden="true"></canvas></div>
-  <p class="case-art-cap">Illustration on the CC0 slide. In the product the outline comes from the model. Here it comes from a brightness threshold, to show the interaction.</p>
+  <figure class="viewer case-viewer" data-base="../data/slide" data-cells="../data/formats" data-mode="outline" data-view="0.6,0.45,0.08,0.08">
+    <div class="v-canvas">
+      <canvas class="slide" aria-hidden="true"></canvas>
+      <canvas class="over" role="img" aria-label="A region of human lung cancer imaged with four fluorescent stains, drawn as ink on paper, with each cell's outline."></canvas>
+      <p class="v-status" role="status">Loading the slide</p>
+    </div>
+    <figcaption>
+      <div class="v-bar">
+        <div class="chips" role="group" aria-label="Stains"></div>
+        <span class="v-tools">
+          <button type="button" class="btn-text" data-zoom="0.5" aria-label="Zoom out">−</button>
+          <button type="button" class="btn-text" data-zoom="2" aria-label="Zoom in">+</button>
+          <button type="button" class="btn-text" data-lens aria-pressed="true">magnifier</button>
+        </span>
+      </div>
+      <p class="v-readout" aria-live="polite"></p>
+      <p class="v-credit">Click a cell. Your browser finds its nucleus in the DAPI stain, grows it until it meets the next cell, and compares the result with 10x's outline (dashed). It is a classical method, not the model this write-up is about. Slide: 10x Xenium lung preview data, CC BY 4.0.</p>
+    </figcaption>
+  </figure>
 </section>
 
 <section class="cs">
@@ -109,8 +126,6 @@
 </main>
 
 <footer class="foot"><p>Last updated 10 December 2026.</p></footer>
-<script src="../js/data.js" defer></script>
-<script src="../js/art.js" defer></script>
-<script src="../js/site.js" defer></script>
+<script type="module" src="../js/case.js"></script>
 </body>
 </html>

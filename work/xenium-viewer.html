@@ -31,8 +31,28 @@
   <h1>Making a 10x Xenium viewer run on ordinary laptops</h1>
   <div class="meta">Sep 2025 – Nov 2026 · Amaranth Medical Analytics · React, deck.gl, OpenSeadragon</div>
   <p class="tldr">Our Xenium viewer used to peak at <b>5 GB</b> of memory and crash on low-RAM machines. I found six separate causes. The biggest was a render loop that had nothing to do with Xenium. After the fixes, cells settle after a zoom in under a second instead of 14.8 to 42 seconds.</p>
-  <div class="case-art"><canvas data-art="xenium" data-hold aria-hidden="true"></canvas></div>
-  <p class="case-art-cap">React commits in 8 seconds of doing nothing, before and after the render loop fix, 348 and 3. Ticks are spaced at their average rate.</p>
+  <figure class="viewer case-viewer" data-base="../data/slide" data-cells="../data/formats" data-mode="budget" data-view="0.05,0.05,0.9,0.9">
+    <div class="v-canvas">
+      <canvas class="slide" aria-hidden="true"></canvas>
+      <canvas class="over" role="img" aria-label="A region of human lung cancer imaged with four fluorescent stains, drawn as ink on paper, with each cell's outline."></canvas>
+      <p class="v-status" role="status">Loading the slide</p>
+    </div>
+    <figcaption>
+      <div class="v-bar">
+        <div class="chips" role="group" aria-label="Stains"></div>
+        <span class="v-tools">
+          <button type="button" class="btn-text" data-zoom="0.5" aria-label="Zoom out">−</button>
+          <button type="button" class="btn-text" data-zoom="2" aria-label="Zoom in">+</button>
+          <button type="button" class="btn-text" data-lens aria-pressed="true">magnifier</button>
+        </span>
+      </div>
+          <div class="try-box" data-control="budget">
+            <label>Render budget <input type="range" min="500" max="40000" step="500" value="3000" aria-label="Render budget"> <output>3,000</output> cells a frame</label>
+          </div>
+      <p class="v-readout" aria-live="polite"></p>
+      <p class="v-credit">Drag the budget, then zoom. Zoomed out the viewer draws a fair sample of the cells, zoomed in every outline, and never more than the budget in one frame. Slide: 10x Xenium lung preview data, CC BY 4.0.</p>
+    </figcaption>
+  </figure>
 </section>
 
 <section class="cs">
@@ -124,8 +144,6 @@
 </main>
 
 <footer class="foot"><p>Last updated 10 December 2026.</p></footer>
-<script src="../js/data.js" defer></script>
-<script src="../js/art.js" defer></script>
-<script src="../js/site.js" defer></script>
+<script type="module" src="../js/case.js"></script>
 </body>
 </html>

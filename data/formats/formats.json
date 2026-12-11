@@ -1,0 +1,44 @@
+{
+ "rows": 37302,
+ "vertices": 894720,
+ "width": 11205,
+ "height": 7525,
+ "coordinate_scale": 4,
+ "cell_px": 50.0,
+ "bytes": {
+  "geojson": 28322829,
+  "geojson-tiles": 28326396,
+  "geoparquet": 7575168,
+  "zarr": 3558100,
+  "hybrid": 3884143
+ },
+ "attributes": [
+  "cell_area",
+  "nucleus_area",
+  "transcripts",
+  "stain_dapi",
+  "stain_18s",
+  "stain_atp1a1_cd45_e-cadherin",
+  "stain_alphasma_vimentin",
+  "EPCAM",
+  "KRT7",
+  "PTPRC",
+  "CD3E",
+  "CD8A",
+  "MS4A1",
+  "CD68",
+  "ACTA2",
+  "PECAM1",
+  "VWF",
+  "MKI67",
+  "TOP2A"
+ ],
+ "geojson_tile": 1024,
+ "geojson_tiles": [
+  11,
+  8
+ ],
+ "zarr_tile": 512,
+ "row_group": 4096,
+ "source": "10x Genomics Xenium, Preview Data: FFPE Human Lung Cancer with Xenium Multimodal Cell Segmentation (CC BY 4.0)"
+}

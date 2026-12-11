@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<link rel="preload" href="data/cmu1-nuclei.bin" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/main.js">
 </head>
 <body>
 
@@ -19,8 +19,8 @@
   <a class="mark" href="#top">Vinayak Garg</a>
   <nav aria-label="Sections">
     <ul>
-      <li><a href="#about">About</a></li>
       <li><a href="#work">Work</a></li>
+      <li><a href="#about">About</a></li>
       <li><a href="#open-source">Open source</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
@@ -30,34 +30,109 @@
 
 <main id="top" class="home">
 
-  <section class="hero">
-    <div class="hero-text">
-      <h1>Vinayak Garg</h1>
-      <p class="lede">I build browser viewers and data pipelines for very large microscopy images.</p>
-      <p class="where">Software engineer at Amaranth Medical Analytics since July 2024, on an AI pathology platform, from the React and deck.gl viewer to the GPU jobs behind it. B.Tech from IIT Roorkee. Based in India.</p>
-      <p class="actions">
-        <a class="act act-primary" href="https://github.com/vinayakgarg20">Code on GitHub <span aria-hidden="true">↗</span></a>
-        <a class="act" href="#work">Selected work <span aria-hidden="true">↓</span></a>
-      </p>
+  <div class="story">
+    <div class="stage">
+      <figure class="viewer" id="viewer" data-base="data/slide" data-cells="data/formats">
+        <div class="v-canvas">
+          <canvas class="slide" aria-hidden="true"></canvas>
+          <canvas class="over" role="img" aria-label="A 2.4 by 1.6 millimetre region of human lung cancer, imaged with four fluorescent stains and drawn as ink on paper, with each cell's outline."></canvas>
+          <p class="v-status" role="status">Loading the slide</p>
+        </div>
+        <figcaption>
+          <div class="v-bar">
+            <div class="chips" role="group" aria-label="Stains"></div>
+            <span class="v-tools">
+              <button type="button" class="btn-text" data-zoom="0.5" aria-label="Zoom out">−</button>
+              <button type="button" class="btn-text" data-zoom="2" aria-label="Zoom in">+</button>
+              <button type="button" class="btn-text" data-lens aria-pressed="true">magnifier</button>
+            </span>
+          </div>
+          <p class="v-readout" aria-live="polite"></p>
+          <p class="v-credit">Human lung cancer, 10x Genomics Xenium preview data (<a href="https://www.10xgenomics.com/datasets/preview-data-ffpe-human-lung-cancer-with-xenium-multimodal-cell-segmentation-1-standard">CC BY 4.0</a>), cropped. Cell outlines are 10x's. <span class="v-hint">Drag to pan · pinch or ⌘/Ctrl + scroll to zoom</span></p>
+        </figcaption>
+      </figure>
     </div>
-    <figure class="field" id="field">
-      <canvas role="img" aria-label="110,622 cell nuclei from an H&amp;E stained slide with four tissue sections, drawn as points. The view flies in to each section and back out."></canvas>
-      <figcaption class="readout">
-        <span class="ro-label">CMU-1, OpenSlide test data (CC0), 11,500 × 8,223 px at about 2 µm. 110,622 nuclei found by a simple hematoxylin peak detector, not a model. Each frame draws at most 30,000 points.</span>
-        <span class="ro-controls">
-          <span class="ro-count" id="drawn">loading</span>
-          <label class="zoom">zoom <input id="zoom" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zoom"> <output id="zoom-out">1.0×</output></label>
-          <button class="btn-text" id="pause" type="button" aria-pressed="false">pause</button>
-          <span class="ro-hint">drag to pan · pinch or ⌘/Ctrl + scroll to zoom</span>
-        </span>
-      </figcaption>
-    </figure>
-  </section>
+
+    <div class="chapters">
+
+      <section class="hero chapter" data-mode="explore" data-view="0,0,1,1">
+        <h1>Vinayak Garg</h1>
+        <p class="lede">I build browser viewers and data pipelines for very large microscopy images.</p>
+        <p class="where">Software engineer at Amaranth Medical Analytics since July 2024, on an AI pathology platform, from the React and deck.gl viewer to the GPU jobs behind it. B.Tech from IIT Roorkee. Based in India.</p>
+        <p class="actions">
+          <a class="act act-primary" href="https://github.com/vinayakgarg20">Code on GitHub <span aria-hidden="true">↗</span></a>
+          <a class="act" href="#work">Selected work <span aria-hidden="true">↓</span></a>
+        </p>
+        <p class="try">The slide beside this text is live. Move over it to magnify, drag to pan, and switch the stains below it. As you scroll, each piece of work takes it over.</p>
+      </section>
+
+      <section id="work" class="chapter" data-mode="budget" data-view="0.05,0.05,0.9,0.9">
+        <p class="kicker">01 · Spatial transcriptomics viewer · 2025 – 26</p>
+        <h2>Big Xenium slides open on ordinary laptops</h2>
+        <p>Our Xenium viewer used to peak at 5 GB of memory and crash on low-RAM machines, so the largest slides only opened on the biggest computers. I found six separate causes. Now cells settle in under a second after a zoom, where it used to take 14.8 to 42 seconds, and an idle viewer uses under 1% of the CPU instead of 96%.</p>
+        <div class="try-box" data-control="budget">
+          <label>Render budget <input type="range" min="500" max="40000" step="500" value="3000" aria-label="Render budget"> <output>3,000</output> cells a frame</label>
+          <p>One budget covers every zoom. Zoomed out you get a fair sample of the cells, zoomed in every outline, and the frame time stays flat.</p>
+        </div>
+        <a class="go" href="work/xenium-viewer.html">How I found the six causes <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section id="formats" class="chapter" data-mode="formats" data-view="0.3,0.35,0.3,0.3">
+        <p class="kicker">02 · Annotation storage · 2026</p>
+        <h2>Cell layers that took hours to read now load in seconds</h2>
+        <p>Our cell and annotation layers were tiled GeoJSON, and it stopped scaling. I moved the outlines into Zarr and the measurements into Parquet. A layer of 259,030 features that took hours to read now takes 34.3 s, and across 242 production stores reads got 14 times faster at the median.</p>
+        <div class="race" data-control="race">
+          <p class="race-intro">The same <b data-fact="rows">cells</b> stored five ways. Run it and your browser reads each one with the cache off. Time ends when the data is ready to draw.</p>
+          <div class="race-table" role="region" aria-label="Format race results" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Layout</th><th scope="col">On disk</th><th scope="col">Cells in this view</th><th scope="col">One measurement</th><th scope="col">Every outline</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="race-run">
+            <button type="button" class="act act-primary" data-race>Run the race</button>
+            <label>Measurement <select data-column></select></label>
+            <span class="race-note" aria-live="polite">It downloads up to <b data-fact="total">—</b>.</span>
+          </p>
+          <div class="why">
+            <h3>Why Zarr and Parquet together</h3>
+            <ul>
+              <li><b>Outlines in Zarr.</b> Rows are grouped by 512 px tile, so a view reads only its tiles. Coordinates are quarter-pixel integers that go to the GPU as they are, with nothing to parse.</li>
+              <li><b>Measurements in Parquet.</b> Colouring by one marker reads one column out of <span data-fact="columns">23</span>, about as fast as a Zarr array. Unlike a Zarr array, the same file opens in pandas, DuckDB or Spark, and adding a column doesn't touch the outlines.</li>
+              <li><b>GeoJSON reads everything to answer anything.</b> Tiling it helps the view, not a measurement over all cells.</li>
+            </ul>
+          </div>
+        </div>
+        <a class="go" href="work/zarr-parquet.html">The format, the reader and the server-side stats <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section class="chapter" data-mode="outline" data-view="0.6,0.45,0.08,0.08">
+        <p class="kicker">03 · Magic Annotator · 2024 – 25</p>
+        <h2>One click instead of minutes of tracing</h2>
+        <p>Pathologists click once and a model running on WebGPU in their own browser outlines the cell, vessel or tissue under the cursor. Drawing that took up to 3 minutes takes about 2 seconds, and the model's peak GPU memory fell from 25 GB to 1.5 GB.</p>
+        <div class="try-box">
+          <p><b>Click any cell on the slide.</b> Your browser finds its nucleus in the DAPI stain, splits it from the nuclei touching it and grows it until it meets the next cell. It's a classical method, not the model I shipped, and the readout says how well it matches 10x's own outline (dashed).</p>
+        </div>
+        <a class="go" href="work/magic-annotator.html">Getting a model to run in the browser <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section class="chapter" data-mode="tiles" data-view="0.2,0.2,0.45,0.45">
+        <p class="kicker">04 · GPU job pipelines · 2025 – 26</p>
+        <h2>A whole-slide job that ran for almost a day now finishes in under an hour</h2>
+        <p>Our cell-detection job read every image plane whole. On one 19-channel slide it decoded 12.4 TiB to use 159 GiB. With a tiled streaming reader, a whole-slide run went from 19 h 53 min to 58 min, and the output stayed identical on all 396 columns.</p>
+        <div class="try-box">
+          <p>This viewer reads the same way. The grid shows the only tiles the current view needs; pan and zoom and watch the count.</p>
+        </div>
+        <a class="go" href="work/pipelines.html">The reader, the pipeline, and shipping with AI agents <span aria-hidden="true">→</span></a>
+      </section>
+
+    </div>
+  </div>
 
   <section id="about" class="about">
     <p class="statement" data-wordhighlight>My company's code is private, so this site shows what you can check. The work I did there with the numbers I measured, and the fixes I've made to the open-source readers that slide viewers depend on.</p>
-    <dl class="grid rise" style="margin-top: clamp(2.5rem, 5vw, 3.5rem)">
-      <div><dt>Dec 2026</dt><dd><b>Fixing open-source Parquet, TIFF and Zarr readers</b><span>On my own time. Nine pull requests merged so far, listed below.</span></dd></div>
+    <dl class="grid rise">
+      <div><dt>Dec 2026</dt><dd><b>Fixing open-source Parquet, TIFF and Zarr readers</b><span>On my own time. Listed below.</span></dd></div>
       <div><dt>2024 –</dt><dd><b>Software Engineer, Amaranth Medical Analytics</b><span>Viewer, API and GPU jobs for an AI pathology platform. 642 merged pull requests across 16 repositories.</span></dd></div>
       <div><dt>2023 – 24</dt><dd><b>Frontend Developer Intern, HR Intention</b><span>The applicant tracking system, the first module of their HR suite, in Next.js and TypeScript.</span></dd></div>
       <div><dt>2022 – 23</dt><dd><b>Software Developer Intern, SuperPe</b><span>Role-based access control for 1M+ app users, and merchant onboarding from PAN card data, from 7 minutes to 2.</span></dd></div>
@@ -65,51 +140,14 @@
     </dl>
   </section>
 
-  <section id="work">
-    <div class="sec-head"><h2>Work</h2><p>Four projects from Amaranth Medical Analytics. Each write-up covers the problem, what I tried, what I built and what I measured.</p></div>
-    <div class="plates">
-
-      <a class="plate rise" href="work/zarr-parquet.html">
-        <div class="art"><canvas data-art="zarr" aria-hidden="true"></canvas></div>
-        <h3>Moving millions of annotations from GeoJSON to Zarr and Parquet</h3>
-        <p class="when">2026 · Python, Zarr, Parquet, FastAPI, deck.gl</p>
-        <p>Tiled GeoJSON stopped scaling. I moved geometry into Zarr and metadata into one Parquet file, and moved selection statistics from the browser to the server.</p>
-        <p class="stat">Reads up to 95x faster · stats on 152k cells in 8 ms</p>
-        <span class="go">Read the write-up <span aria-hidden="true">→</span></span>
-      </a>
-
-      <a class="plate rise" href="work/xenium-viewer.html">
-        <div class="art"><canvas data-art="xenium" aria-hidden="true"></canvas></div>
-        <h3>Making a 10x Xenium viewer run on ordinary laptops</h3>
-        <p class="when">2025 – 2026 · React, deck.gl, OpenSeadragon</p>
-        <p>It used to peak at 5 GB of memory and crash on low-RAM machines. I found six separate causes, and the biggest one wasn't in the Xenium code at all.</p>
-        <p class="stat">Cells settle after a zoom in 0.3–1 s, was 14.8–42 s</p>
-        <span class="go">Read the write-up <span aria-hidden="true">→</span></span>
-      </a>
-
-      <a class="plate rise" href="work/magic-annotator.html">
-        <div class="art"><canvas data-art="magic" aria-hidden="true"></canvas></div>
-        <h3>Magic Annotator, one-click segmentation in the browser</h3>
-        <p class="when">2024 – 2025 · TypeScript, ONNX Runtime Web, WebGPU</p>
-        <p>Pathologists click once and a model running on WebGPU in their own browser outlines the cell, vessel or tissue under the cursor.</p>
-        <p class="stat">Up to 3 min of drawing → about 2 s</p>
-        <span class="go">Read the write-up <span aria-hidden="true">→</span></span>
-      </a>
-
-      <a class="plate rise" href="work/pipelines.html">
-        <div class="art"><canvas data-art="pipeline" aria-hidden="true"></canvas></div>
-        <h3>GPU job pipelines, and how I ship with AI agents</h3>
-        <p class="when">2025 – 2026 · Python, Celery, RabbitMQ, Claude Code</p>
-        <p>The TIFF reader in our cell detection job decoded 80 times more data than it needed. Fixing it took a whole-slide run from almost 20 hours to under one.</p>
-        <p class="stat">19 h 53 min → 58 min · 642 merged PRs</p>
-        <span class="go">Read the write-up <span aria-hidden="true">→</span></span>
-      </a>
-
-    </div>
-  </section>
-
-  <section id="open-source">
+  <section id="open-source" class="oss" data-src="data/github.json">
     <div class="sec-head"><h2>Open source</h2><p>Most of these bugs came from one habit. I write the same data with every writer I can find, like pyarrow, DuckDB, polars and GDAL, read it back with every reader, and chase whatever disagrees.</p></div>
+
+    <figure class="contrib rise">
+      <div class="hm"></div>
+      <figcaption class="hm-readout" aria-live="polite">Loading contributions</figcaption>
+      <div class="hm-months" aria-label="Contributions by month"></div>
+    </figure>
 
     <div class="own rise">
       <div>
@@ -120,30 +158,9 @@
       <p class="links-row"><a href="https://vinayakgarg20.github.io/geotiff-jpeg2000/">Demo</a><a href="https://github.com/vinayakgarg20/geotiff-jpeg2000">Source</a><a href="https://www.npmjs.com/package/geotiff-jpeg2000">npm</a></p>
     </div>
 
-    <div class="oss-cols">
-      <div class="rise">
-        <h3 class="sub">Parquet and Arrow in the browser</h3>
-        <p class="sub-note">Our viewer reads Parquet straight from storage with byte-range requests through hyparquet, so I test it against files from other writers.</p>
-        <dl class="grid">
-          <div><dt>#221 merged</dt><dd><a href="https://github.com/hyparam/hyparquet/pull/221"><b>Fix UINT32 delta decoding when the first value is above INT32_MAX</b></a><span>hyparam/hyparquet</span></dd></div>
-          <div><dt>#219 merged</dt><dd><a href="https://github.com/hyparam/hyparquet/pull/219"><b>Add asyncBufferFromBlob for reading a Blob or File</b></a><span>hyparam/hyparquet</span></dd></div>
-          <div><dt>#7 merged</dt><dd><a href="https://github.com/hyparam/hyparquet-compressors/pull/7"><b>Fix lz4 decoding of an empty block</b></a><span>hyparam/hyparquet-compressors</span></dd></div>
-          <div><dt>#818 merged</dt><dd><a href="https://github.com/genome-spy/genome-spy/pull/818"><b>Update hyparquet to 1.35</b></a><span>genome-spy/genome-spy</span></dd></div>
-          <div><dt>#1010 merged</dt><dd><a href="https://github.com/dask/fastparquet/pull/1010"><b>Read empty dictionary pages in uncompressed files</b></a><span>dask/fastparquet</span></dd></div>
-          <div><dt>#1064 merged</dt><dd><a href="https://github.com/apache/arrow-nanoarrow/pull/1064"><b>Write dictionary batches from StreamWriter.write_stream()</b></a><span>apache/arrow-nanoarrow</span></dd></div>
-        </dl>
-      </div>
-      <div class="rise">
-        <h3 class="sub">Slide images, rasters and Zarr</h3>
-        <p class="sub-note">Whole-slide viewers read tiled TIFFs and Zarr pyramids over HTTP, so I test those readers and writers against each other.</p>
-        <dl class="grid">
-          <div><dt>#564 merged</dt><dd><a href="https://github.com/geotiffjs/geotiff.js/pull/564"><b>Return only the response bytes from the node HttpClient</b></a><span>geotiffjs/geotiff.js</span></dd></div>
-          <div><dt>#1115 merged</dt><dd><a href="https://github.com/cogeotiff/rio-tiler/pull/1115"><b>Raise InvalidDimensionOrder when Y/X are not the last dimensions</b></a><span>cogeotiff/rio-tiler</span></dd></div>
-          <div><dt>#873 merged</dt><dd><a href="https://github.com/fideus-labs/ngff-zarr/pull/873"><b>Downsample by 1 along dims left out of a scale factor dict</b></a><span>fideus-labs/ngff-zarr</span></dd></div>
-        </dl>
-      </div>
-    </div>
-    <p class="count">Another 20 pull requests are open across 15 projects. Counts as of 10 December 2026. <a href="https://github.com/search?q=author%3Avinayakgarg20+is%3Apr+-user%3Avinayakgarg20&amp;type=pullrequests&amp;s=created&amp;o=desc">See them all on GitHub</a>.</p>
+    <h3 class="sub">Projects I've sent fixes to</h3>
+    <p class="org-sum"></p>
+    <ul class="orgs"></ul>
   </section>
 
   <section id="contact">
@@ -160,12 +177,9 @@
 </main>
 
 <footer class="foot">
-  <p>Plain HTML, CSS and a little JavaScript, no tracking. Slide data from the OpenSlide test set, CMU-1, CC0. Last updated 10 December 2026.</p>
+  <p>Plain HTML, CSS and JavaScript, no tracking. Slide and cell outlines: 10x Genomics, Xenium human lung cancer preview data, CC BY 4.0, cropped and re-tiled; the build scripts are in <a href="https://github.com/vinayakgarg20/vinayakgarg20.github.io/tree/main/tools">tools/</a>. Last updated 11 December 2026.</p>
 </footer>
 
-<script src="js/data.js" defer></script>
-<script src="js/hero.js" defer></script>
-<script src="js/art.js" defer></script>
-<script src="js/site.js" defer></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

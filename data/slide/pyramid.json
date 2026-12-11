@@ -1,0 +1,106 @@
+{
+ "tile": 256,
+ "width": 11205,
+ "height": 7525,
+ "levels": [
+  {
+   "z": 0,
+   "width": 11205,
+   "height": 7525,
+   "cols": 44,
+   "rows": 30
+  },
+  {
+   "z": 1,
+   "width": 5603,
+   "height": 3763,
+   "cols": 22,
+   "rows": 15
+  },
+  {
+   "z": 2,
+   "width": 2802,
+   "height": 1882,
+   "cols": 11,
+   "rows": 8
+  },
+  {
+   "z": 3,
+   "width": 1401,
+   "height": 941,
+   "cols": 6,
+   "rows": 4
+  },
+  {
+   "z": 4,
+   "width": 701,
+   "height": 471,
+   "cols": 3,
+   "rows": 2
+  },
+  {
+   "z": 5,
+   "width": 351,
+   "height": 236,
+   "cols": 2,
+   "rows": 1
+  },
+  {
+   "z": 6,
+   "width": 176,
+   "height": 118,
+   "cols": 1,
+   "rows": 1
+  }
+ ],
+ "format": "jpg",
+ "channels": [
+  {
+   "id": "c0",
+   "name": "DAPI",
+   "window_uint16": [
+    281.0,
+    5539.0
+   ],
+   "bytes": 12805606
+  },
+  {
+   "id": "c1",
+   "name": "18S",
+   "window_uint16": [
+    632.0,
+    6094.390000000014
+   ],
+   "bytes": 12583272
+  },
+  {
+   "id": "c2",
+   "name": "ATP1A1/CD45/E-Cadherin",
+   "window_uint16": [
+    577.0,
+    5249.0
+   ],
+   "bytes": 10642215
+  },
+  {
+   "id": "c3",
+   "name": "alphaSMA/Vimentin",
+   "window_uint16": [
+    95.0,
+    7178.40399999998
+   ],
+   "bytes": 8940321
+  }
+ ],
+ "dataset": "10x Genomics Xenium, Preview Data: FFPE Human Lung Cancer with Xenium Multimodal Cell Segmentation (CC BY 4.0)",
+ "pixel_size_um": 0.2125,
+ "level": 0,
+ "origin_um": [
+  6292.0,
+  1190.0
+ ],
+ "size_px": [
+  11205,
+  7525
+ ]
+}

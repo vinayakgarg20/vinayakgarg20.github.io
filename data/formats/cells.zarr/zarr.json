@@ -1,0 +1,36 @@
+{
+  "attributes": {
+    "width": 11205,
+    "height": 7525,
+    "tile": 512,
+    "tiles_x": 22,
+    "tiles_y": 15,
+    "coordinate_scale": 4,
+    "rows": 37302,
+    "cell_px": 50.0,
+    "attributes": [
+      "cell_area",
+      "nucleus_area",
+      "transcripts",
+      "stain_dapi",
+      "stain_18s",
+      "stain_atp1a1_cd45_e-cadherin",
+      "stain_alphasma_vimentin",
+      "EPCAM",
+      "KRT7",
+      "PTPRC",
+      "CD3E",
+      "CD8A",
+      "MS4A1",
+      "CD68",
+      "ACTA2",
+      "PECAM1",
+      "VWF",
+      "MKI67",
+      "TOP2A"
+    ],
+    "note": "cell i is coords[ring_offsets[i]:ring_offsets[i+1]] / coordinate_scale; rows of tile t are tile_start[t]:tile_end[t], t = ty * tiles_x + tx"
+  },
+  "zarr_format": 3,
+  "node_type": "group"
+}

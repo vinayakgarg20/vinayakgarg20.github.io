@@ -31,8 +31,25 @@
   <h1>GPU job pipelines, and how I ship with AI agents</h1>
   <div class="meta">2025 – 2026 · Amaranth Medical Analytics · Python, Celery, RabbitMQ, Docker, Claude Code</div>
   <p class="tldr">Whole-slide cell detection went from <b>19 h 53 min to 58 min</b> once I found the TIFF reader was decoding 80 times more data than it needed. Over the same months I changed how I build software, and I now merge about 69 pull requests a month.</p>
-  <div class="case-art"><canvas data-art="pipeline" data-hold aria-hidden="true"></canvas></div>
-  <p class="case-art-cap">Illustration of read amplification. The old path decoded whole planes to use a few tiles, 12.4 TiB for 159 GiB in one job. The tiled reader decodes only the tiles a step uses.</p>
+  <figure class="viewer case-viewer" data-base="../data/slide" data-cells="../data/formats" data-mode="tiles" data-view="0.2,0.2,0.45,0.45">
+    <div class="v-canvas">
+      <canvas class="slide" aria-hidden="true"></canvas>
+      <canvas class="over" role="img" aria-label="A region of human lung cancer imaged with four fluorescent stains, drawn as ink on paper, with each cell's outline."></canvas>
+      <p class="v-status" role="status">Loading the slide</p>
+    </div>
+    <figcaption>
+      <div class="v-bar">
+        <div class="chips" role="group" aria-label="Stains"></div>
+        <span class="v-tools">
+          <button type="button" class="btn-text" data-zoom="0.5" aria-label="Zoom out">−</button>
+          <button type="button" class="btn-text" data-zoom="2" aria-label="Zoom in">+</button>
+          <button type="button" class="btn-text" data-lens aria-pressed="true">magnifier</button>
+        </span>
+      </div>
+      <p class="v-readout" aria-live="polite"></p>
+      <p class="v-credit">The grid marks the only tiles this view needs, and the count shows what the page has fetched. The tiled reader in this write-up works the same way inside a job. Slide: 10x Xenium lung preview data, CC BY 4.0.</p>
+    </figcaption>
+  </figure>
 </section>
 
 <section class="cs">
@@ -124,8 +141,6 @@
 </main>
 
 <footer class="foot"><p>Last updated 10 December 2026.</p></footer>
-<script src="../js/data.js" defer></script>
-<script src="../js/art.js" defer></script>
-<script src="../js/site.js" defer></script>
+<script type="module" src="../js/case.js"></script>
 </body>
 </html>
