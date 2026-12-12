@@ -2,184 +2,148 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%225%22 fill=%22%234b3a8c%22/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vinayak Garg</title>
-<meta name="description" content="Vinayak Garg builds browser viewers and data pipelines for whole-slide pathology, multiplex fluorescence and spatial transcriptomics images.">
-<script>document.documentElement.classList.add("js");</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="description" content="Vinayak Garg, software engineer. I build browser viewers, data formats and GPU pipelines for microscope slides that are too big to open, and I fix the open-source tools they depend on.">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23ff5c9d%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#1c0c36">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="js/main.js">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
-
-<header class="top">
-  <a class="mark" href="#top">Vinayak Garg</a>
-  <nav aria-label="Sections">
-    <ul>
-      <li><a href="#work">Work</a></li>
-      <li><a href="#about">About</a></li>
-      <li><a href="#open-source">Open source</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
-  </nav>
-  <div class="progress" aria-hidden="true"></div>
-</header>
-
-<main id="top" class="home">
-
-  <div class="story">
-    <div class="stage">
-      <figure class="viewer" id="viewer" data-base="data/slide" data-cells="data/formats">
-        <div class="v-canvas">
-          <canvas class="slide" aria-hidden="true"></canvas>
-          <canvas class="over" role="img" aria-label="A 2.4 by 1.6 millimetre region of human lung cancer, imaged with four fluorescent stains and drawn as ink on paper, with each cell's outline."></canvas>
-          <p class="v-status" role="status">Loading the slide</p>
-        </div>
-        <figcaption>
-          <div class="v-bar">
-            <div class="chips" role="group" aria-label="Stains"></div>
-            <span class="v-tools">
-              <button type="button" class="btn-text" data-zoom="0.5" aria-label="Zoom out">−</button>
-              <button type="button" class="btn-text" data-zoom="2" aria-label="Zoom in">+</button>
-              <button type="button" class="btn-text" data-lens aria-pressed="true">magnifier</button>
-            </span>
-          </div>
-          <p class="v-readout" aria-live="polite"></p>
-          <p class="v-credit">Human lung cancer, 10x Genomics Xenium preview data (<a href="https://www.10xgenomics.com/datasets/preview-data-ffpe-human-lung-cancer-with-xenium-multimodal-cell-segmentation-1-standard">CC BY 4.0</a>), cropped. Cell outlines are 10x's. <span class="v-hint">Drag to pan · pinch or ⌘/Ctrl + scroll to zoom</span></p>
-        </figcaption>
-      </figure>
+<canvas class="dots" aria-hidden="true"></canvas>
+<header><a href="#top">Vinayak Garg</a><a href="#work">Work</a><a href="#open-source">Open source</a><a href="#contact">Contact</a></header>
+<main id="top">
+  <section class="hero">
+    <h1>Some microscope slides are bigger than your computer's memory. <span>I make them open in a browser tab.</span></h1>
+    <p>I'm <b>Vinayak Garg</b>, a software engineer at Amaranth Medical Analytics. We build an AI platform for pathology, and I work on it from the GPU jobs that find the cells to the viewer that shows them.</p>
+    <div class="stage"></div>
+    <p class="note">Every dot is a real cell in a slice of human lung tumour, 10.9 mm long.</p>
+  </section>
+  <div id="work">
+  <article class="work" data-n="19" data-many="copies" data-one="tissue">
+    <div class="in">
+      <div>
+        <p class="what">Finding the cells</p>
+        <h2>A slide comes in as 19 pictures <span class="times" data-many="of the same tissue." data-one="and leaves as one map of its cells.">of the same tissue.</span></h2>
+        <p class="why">Each picture shows a different stain, and each is 4.5 billion pixels. Together that's 159 GiB, more than most GPUs can hold. I wrote a reader that streams the slide through the model in tiles, so it never has to fit.</p>
+        <dl class="facts"><div><dt>for a whole slide</dt><dd>58 min</dd></div><div><dt>the speed we started at</dt><dd>20x</dd></div></dl>
+        <p class="more"><a href="work/pipelines.html">How it works</a></p>
+      </div>
+      <div class="stage"></div>
     </div>
-
-    <div class="chapters">
-
-      <section class="hero chapter" data-mode="explore" data-view="0,0,1,1">
-        <h1>Vinayak Garg</h1>
-        <p class="lede">I build browser viewers and data pipelines for very large microscopy images.</p>
-        <p class="where">Software engineer at Amaranth Medical Analytics since July 2024, on an AI pathology platform, from the React and deck.gl viewer to the GPU jobs behind it. B.Tech from IIT Roorkee. Based in India.</p>
-        <p class="actions">
-          <a class="act act-primary" href="https://github.com/vinayakgarg20">Code on GitHub <span aria-hidden="true">↗</span></a>
-          <a class="act" href="#work">Selected work <span aria-hidden="true">↓</span></a>
-        </p>
-        <p class="try">The slide beside this text is live. Move over it to magnify, drag to pan, and switch the stains below it. As you scroll, each piece of work takes it over.</p>
-      </section>
-
-      <section id="work" class="chapter" data-mode="budget" data-view="0.05,0.05,0.9,0.9">
-        <p class="kicker">01 · Spatial transcriptomics viewer · 2025 – 26</p>
-        <h2>Big Xenium slides open on ordinary laptops</h2>
-        <p>Our Xenium viewer used to peak at 5 GB of memory and crash on low-RAM machines, so the largest slides only opened on the biggest computers. I found six separate causes. Now cells settle in under a second after a zoom, where it used to take 14.8 to 42 seconds, and an idle viewer uses under 1% of the CPU instead of 96%.</p>
-        <div class="try-box" data-control="budget">
-          <label>Render budget <input type="range" min="500" max="40000" step="500" value="3000" aria-label="Render budget"> <output>3,000</output> cells a frame</label>
-          <p>One budget covers every zoom. Zoomed out you get a fair sample of the cells, zoomed in every outline, and the frame time stays flat.</p>
-        </div>
-        <a class="go" href="work/xenium-viewer.html">How I found the six causes <span aria-hidden="true">→</span></a>
-      </section>
-
-      <section id="formats" class="chapter" data-mode="formats" data-view="0.3,0.35,0.3,0.3">
-        <p class="kicker">02 · Annotation storage · 2026</p>
-        <h2>Cell layers that took hours to read now load in seconds</h2>
-        <p>Our cell and annotation layers were tiled GeoJSON, and it stopped scaling. I moved the outlines into Zarr and the measurements into Parquet. A layer of 259,030 features that took hours to read now takes 34.3 s, and across 242 production stores reads got 14 times faster at the median.</p>
-        <div class="race" data-control="race">
-          <p class="race-intro">The same <b data-fact="rows">cells</b> stored five ways. Run it and your browser reads each one with the cache off. Time ends when the data is ready to draw.</p>
-          <div class="race-table" role="region" aria-label="Format race results" tabindex="0">
-            <table>
-              <thead><tr><th scope="col">Layout</th><th scope="col">On disk</th><th scope="col">Cells in this view</th><th scope="col">One measurement</th><th scope="col">Every outline</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <p class="race-run">
-            <button type="button" class="act act-primary" data-race disabled>Run the race</button>
-            <label>Measurement <select data-column></select></label>
-            <span class="race-note" aria-live="polite">It downloads up to <b data-fact="total">—</b>.</span>
-          </p>
-          <div class="why">
-            <h3>Why Zarr and Parquet together</h3>
-            <ul>
-              <li><b>Outlines in Zarr.</b> Rows are grouped by 512 px tile, so a view reads only its tiles. Coordinates are quarter-pixel integers that go to the GPU as they are, with nothing to parse.</li>
-              <li><b>Measurements in Parquet.</b> Colouring by one marker reads one column out of <span data-fact="columns">23</span>, about as fast as a Zarr array. Unlike a Zarr array, the same file opens in pandas, DuckDB or Spark, and adding a column doesn't touch the outlines.</li>
-              <li><b>GeoJSON reads everything to answer anything.</b> Tiling it helps the view, not a measurement over all cells.</li>
-            </ul>
-          </div>
-        </div>
-        <a class="go" href="work/zarr-parquet.html">The format, the reader and the server-side stats <span aria-hidden="true">→</span></a>
-      </section>
-
-      <section class="chapter" data-mode="outline" data-view="0.6,0.45,0.08,0.08">
-        <p class="kicker">03 · Magic Annotator · 2024 – 25</p>
-        <h2>One click instead of minutes of tracing</h2>
-        <p>Pathologists click once and a model running on WebGPU in their own browser outlines the cell, vessel or tissue under the cursor. Drawing that took up to 3 minutes takes about 2 seconds, and the model's peak GPU memory fell from 25 GB to 1.5 GB.</p>
-        <div class="try-box">
-          <p><b>Click any cell on the slide.</b> Your browser finds its nucleus in the DAPI stain, splits it from the nuclei touching it and grows it until it meets the next cell. It's a classical method, not the model I shipped, and the readout says how well it matches 10x's own outline (dashed).</p>
-        </div>
-        <a class="go" href="work/magic-annotator.html">Getting a model to run in the browser <span aria-hidden="true">→</span></a>
-      </section>
-
-      <section class="chapter" data-mode="tiles" data-view="0.2,0.2,0.45,0.45">
-        <p class="kicker">04 · GPU job pipelines · 2025 – 26</p>
-        <h2>A whole-slide job that ran for almost a day now finishes in under an hour</h2>
-        <p>Our cell-detection job read every image plane whole. On one 19-channel slide it decoded 12.4 TiB to use 159 GiB. With a tiled streaming reader, a whole-slide run went from 19 h 53 min to 58 min, and the output stayed identical on all 396 columns.</p>
-        <div class="try-box">
-          <p>This viewer reads the same way. The grid shows the only tiles the current view needs; pan and zoom and watch the count.</p>
-        </div>
-        <a class="go" href="work/pipelines.html">The reader, the pipeline, and shipping with AI agents <span aria-hidden="true">→</span></a>
-      </section>
-
+  </article>
+  <article class="work" data-n="64" data-many="text" data-one="tiles">
+    <div class="in">
+      <div>
+        <p class="what">Storing them</p>
+        <h2>You can stream a slide piece by piece. Its cell outlines <span class="times" data-many="come as one long text file." data-one="can stream now too.">come as one long text file.</span></h2>
+        <p class="why">Outlines are often shared as GeoJSON, where you read the whole file to draw any part of it. I designed a format that keeps neighbouring cells together, with shapes in Zarr and measurements in Parquet, so a viewer fetches only what's on screen.</p>
+        <dl class="facts"><div><dt>outlines in one layer</dt><dd>259,030</dd></div><div><dt>to read every one</dt><dd>34 s</dd></div></dl>
+        <p class="more"><a href="work/zarr-parquet.html">How it works</a></p>
+      </div>
+      <div class="stage"></div>
     </div>
+  </article>
+  <article class="work" data-n="64" data-many="slide" data-one="cells">
+    <div class="in">
+      <div>
+        <p class="what">Showing them</p>
+        <h2>One slide can hold 142 million molecules. A screen <span class="times" data-many="can't show them all." data-one="only needs the ones in view.">can't show them all.</span></h2>
+        <p class="why">10x Genomics' Xenium maps single RNA molecules in tissue, and its own viewer is a desktop app. Ours runs in a browser tab. I gave every frame a fixed drawing budget, spent on a fair sample when you're far out and on exact outlines up close.</p>
+        <dl class="facts"><div><dt>cells on one slide</dt><dd>254,480</dd></div><div><dt>to settle after a zoom</dt><dd>under 1 s</dd></div></dl>
+        <p class="aside">The picture here works the same way. Both views are drawn with the same <span data-dots>80,000</span> dots.</p>
+        <p class="more"><a href="work/xenium-viewer.html">How it works</a></p>
+      </div>
+      <div class="stage"></div>
+    </div>
+  </article>
+  <article class="work" data-n="64" data-many="every" data-one="edge">
+    <div class="in">
+      <div>
+        <p class="what">Counting them</p>
+        <h2>To count the cells inside a line, check <span class="times" data-many="every one of them." data-one="only the ones at its edge.">every one of them.</span></h2>
+        <p class="why">Pathologists circle a region and want numbers right away. I count the slide into small squares ahead of time. Squares inside the line are just added up, and only cells along it are tested, so a huge region costs little more than a small one.</p>
+        <dl class="facts"><div><dt>to count a region</dt><dd>34 ms</dd></div><div><dt>cells on that slide</dt><dd>152,025</dd></div></dl>
+        <p class="aside">You can try this one yourself <a href="#contact">at the end of the page</a>.</p>
+        <p class="more"><a href="work/zarr-parquet.html#counting">How it works</a></p>
+      </div>
+      <div class="stage"></div>
+    </div>
+  </article>
+  <article class="work" data-n="64" data-many="traced" data-one="clicked">
+    <div class="in">
+      <div>
+        <p class="what">Teaching the next model</p>
+        <h2>Pathology models learn from outlines drawn <span class="times" data-many="by hand, point by point." data-one="with one click.">by hand, point by point.</span></h2>
+        <p class="why">Tracing one structure can take a pathologist up to three minutes, and the models that could help usually need a server with a big GPU. I got one to run inside the browser, on the pathologist's own machine. They click, and it draws the outline.</p>
+        <dl class="facts"><div><dt>from click to outline</dt><dd>2 s</dd></div><div><dt>of GPU memory at its peak</dt><dd>1.5 GB</dd></div></dl>
+        <p class="more"><a href="work/magic-annotator.html">How it works</a></p>
+      </div>
+      <div class="stage"></div>
+    </div>
+  </article>
   </div>
 
-  <section id="about" class="about">
-    <p class="statement" data-wordhighlight>My company's code is private, so this site shows what you can check. The work I did there with the numbers I measured, and the fixes I've made to the open-source readers that slide viewers depend on.</p>
-    <dl class="grid rise">
-      <div><dt>Dec 2026</dt><dd><b>Fixing open-source Parquet, TIFF and Zarr readers</b><span>On my own time. Listed below.</span></dd></div>
-      <div><dt>2024 –</dt><dd><b>Software Engineer, Amaranth Medical Analytics</b><span>Viewer, API and GPU jobs for an AI pathology platform. 642 merged pull requests across 16 repositories.</span></dd></div>
-      <div><dt>2023 – 24</dt><dd><b>Frontend Developer Intern, HR Intention</b><span>The applicant tracking system, the first module of their HR suite, in Next.js and TypeScript.</span></dd></div>
-      <div><dt>2022 – 23</dt><dd><b>Software Developer Intern, SuperPe</b><span>Role-based access control for 1M+ app users, and merchant onboarding from PAN card data, from 7 minutes to 2.</span></dd></div>
-      <div><dt>2020 – 24</dt><dd><b>B.Tech, Polymer Science and Engineering, IIT Roorkee</b><span>Codeforces Specialist, rating 1562.</span></dd></div>
-    </dl>
-  </section>
-
-  <section id="open-source" class="oss" data-src="data/github.json">
-    <div class="sec-head"><h2>Open source</h2><p>Most of these bugs came from one habit. I write the same data with every writer I can find, like pyarrow, DuckDB, polars and GDAL, read it back with every reader, and chase whatever disagrees.</p></div>
-
-    <figure class="contrib rise">
-      <div class="hm"></div>
-      <figcaption class="hm-readout" aria-live="polite">Loading contributions</figcaption>
-      <div class="hm-months" aria-label="Contributions by month"></div>
-    </figure>
-
-    <div class="own rise">
-      <div>
-        <p class="kicker">npm package · author</p>
-        <h3>geotiff-jpeg2000</h3>
-        <p>Opens JPEG 2000 TIFFs, like Aperio SVS slides and Xenium morphology images, in the browser with geotiff.js, OpenSeadragon and Viv. It wraps OpenJPEG compiled to WebAssembly and has its own tests and a live demo. I announced it <a href="https://forum.image.sc/t/123507">on image.sc</a> and <a href="https://github.com/openseadragon/openseadragon/issues/3039">on the OpenSeadragon tracker</a>.</p>
-      </div>
-      <p class="links-row"><a href="https://vinayakgarg20.github.io/geotiff-jpeg2000/">Demo</a><a href="https://github.com/vinayakgarg20/geotiff-jpeg2000">Source</a><a href="https://www.npmjs.com/package/geotiff-jpeg2000">npm</a></p>
+  <section id="open-source" class="oss">
+    <div class="two">
+      <h2>Open source</h2>
+      <p>I write the same data with every writer I can find, read it back with every reader, and chase whatever disagrees. <span data-oss="sum"></span></p>
     </div>
-
-    <h3 class="sub">Projects I've sent fixes to</h3>
-    <p class="org-sum"></p>
-    <ul class="orgs"></ul>
+    <figure class="year">
+      <figcaption aria-live="polite"></figcaption>
+      <div class="year-chart"></div>
+    </figure>
+    <ul class="orgs" aria-label="Projects I've sent fixes to"></ul>
+    <p class="key" hidden>Bright names have merged fixes, dimmer ones are in review.</p>
+    <div class="own two">
+      <h3><a href="https://vinayakgarg20.github.io/geotiff-jpeg2000/">geotiff-jpeg2000</a></h3>
+      <div><p>My own npm package. It opens JPEG 2000 slides, like Aperio SVS files and Xenium morphology images, in the browser with geotiff.js, OpenSeadragon and Viv.</p>
+      <p class="links"><a href="https://vinayakgarg20.github.io/geotiff-jpeg2000/">Demo</a><a href="https://github.com/vinayakgarg20/geotiff-jpeg2000">Source</a><a href="https://www.npmjs.com/package/geotiff-jpeg2000">npm</a></p></div>
+    </div>
   </section>
 
-  <section id="contact">
-    <div class="sec-head"><h2>Contact</h2><p>Email is the fastest way to reach me.</p></div>
-    <p class="mail"><a href="mailto:hi2002vinayakgarg@gmail.com">hi2002vinayakgarg@gmail.com</a></p>
-    <p class="links-row">
-      <a href="https://github.com/vinayakgarg20">GitHub</a>
-      <a href="https://www.linkedin.com/in/vinayak-garg-525b34204/">LinkedIn</a>
-      <a href="https://forum.image.sc/u/vinayak.garg">image.sc</a>
-      <a href="https://www.npmjs.com/~vinayakgarg">npm</a>
-    </p>
+  <section id="about" class="about two">
+    <h2>About</h2>
+    <div>
+      <p class="lead">My company's code is private, so each piece of work above links to a write-up with the idea, the design and how I know it works.</p>
+      <dl class="jobs">
+        <dt>Amaranth Medical Analytics</dt><dd>Software engineer, since 2024. 642 merged pull requests across 16 repositories.</dd>
+        <dt>HR Intention</dt><dd>Frontend intern, 2023 to 2024. The applicant tracking system, in Next.js and TypeScript.</dd>
+        <dt>SuperPe</dt><dd>Software intern, 2022 to 2023. Access control for an app with over a million users, and merchant onboarding cut from 7 minutes to 2.</dd>
+        <dt>IIT Roorkee</dt><dd>B.Tech in Polymer Science and Engineering, 2020 to 2024.</dd>
+      </dl>
+    </div>
   </section>
 
+  <section id="contact" class="contact">
+    <div class="write">
+      <h2>Write to me</h2>
+      <a class="mail" href="mailto:hi2002vinayakgarg@gmail.com">hi2002vinayakgarg<wbr>@gmail.com</a>
+      <p class="links"><button type="button" class="copy">Copy address</button><a href="https://github.com/vinayakgarg20">GitHub</a><a href="https://www.linkedin.com/in/vinayak-garg-525b34204/">LinkedIn</a><a href="https://forum.image.sc/u/vinayak.garg">image.sc</a><a href="https://www.npmjs.com/~vinayakgarg">npm</a></p>
+      <p class="clock-in" hidden></p>
+    </div>
+    <div class="count">
+      <div class="say">
+        <p class="told" aria-live="polite">This slice has 161,195 cells. Draw a loop around some of them.</p>
+        <p class="links"><button type="button" class="pick">Pick a spot for me</button><a class="send" hidden>Email me about them</a></p>
+      </div>
+      <div class="digits" aria-hidden="true"></div>
+      <div class="slice">
+        <img class="night" loading="lazy" draggable="false" src="data/section/night-3200.webp" srcset="data/section/night-1600.webp 1600w, data/section/night-3200.webp 3200w" sizes="max(124vw, 170svh)" width="3200" height="858" alt="A slice of human lung tumour glowing blue, violet and pink on a dark background, the way the microscope recorded it.">
+        <svg class="loop" aria-hidden="true"><path></path></svg>
+      </div>
+      <canvas aria-hidden="true"></canvas>
+    </div>
+    <footer class="foot">
+      <p>This is the same slice as the dots at the top, the way the microscope recorded it. The counting runs on your device.</p>
+      <p>Image: 10x Genomics, <a href="https://www.10xgenomics.com/datasets/preview-data-ffpe-human-lung-cancer-with-xenium-multimodal-cell-segmentation-1-standard">Xenium human lung cancer preview data</a>, CC BY 4.0, drawn with <a href="https://github.com/vinayakgarg20/vinayakgarg20.github.io/tree/main/tools">these scripts</a>. No tracking on this site.</p>
+    </footer>
+  </section>
 </main>
-
-<footer class="foot">
-  <p>Plain HTML, CSS and JavaScript, no tracking. Slide and cell outlines: 10x Genomics, Xenium human lung cancer preview data, CC BY 4.0, cropped and re-tiled; the build scripts are in <a href="https://github.com/vinayakgarg20/vinayakgarg20.github.io/tree/main/tools">tools/</a>. Last updated 11 December 2026.</p>
-</footer>
-
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/home.js"></script>
 </body>
 </html>

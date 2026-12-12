@@ -1,7 +1,6 @@
-// WebGL2 compositing for a multichannel fluorescence pyramid, drawn as ink on paper: each channel's
+// WebGL2 compositing for a multichannel fluorescence pyramid, drawn like a stained section: each channel's
 // signal darkens the paper towards that channel's ink colour, with its own contrast window. Tiles are
-// drawn coarse to fine, so a coarser level shows until the finer tiles arrive. A second pass draws
-// the same slide magnified inside a circle (the lens).
+// drawn coarse to fine, so a coarser level shows until the finer tiles arrive.
 import { tileKey } from "./pyramid.js";
 
 const VS = `#version 300 es
@@ -25,17 +24,11 @@ uniform vec4 uLo, uHi;            // contrast window, 0..1
 uniform vec3 uInk0, uInk1, uInk2, uInk3;
 uniform vec4 uStrength;
 uniform vec3 uPaper;
-uniform vec3 uLens;               // centre x, y (device px, from top) and radius; radius 0 = no lens
-uniform float uViewH;
 out vec4 colour;
 float s(sampler2D t, float i) {
   return clamp((texture(t, vUV).r - uLo[int(i)]) / max(0.001, uHi[int(i)] - uLo[int(i)]), 0.0, 1.0);
 }
 void main() {
-  if (uLens.z > 0.0) {
-    vec2 p = vec2(gl_FragCoord.x, uViewH - gl_FragCoord.y);
-    if (distance(p, uLens.xy) > uLens.z) discard;
-  }
   vec3 c = uPaper;
   if (uOn.x > 0.5) c *= mix(vec3(1.0), uInk0, s(uT0, 0.0) * uStrength.x);
   if (uOn.y > 0.5) c *= mix(vec3(1.0), uInk1, s(uT1, 1.0) * uStrength.y);
@@ -66,7 +59,7 @@ export function createRenderer(canvas) {
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  for (const k of ["uRect", "uUV", "uView", "uT0", "uT1", "uT2", "uT3", "uOn", "uLo", "uHi", "uInk0", "uInk1", "uInk2", "uInk3", "uStrength", "uPaper", "uLens", "uViewH"]) {
+  for (const k of ["uRect", "uUV", "uView", "uT0", "uT1", "uT2", "uT3", "uOn", "uLo", "uHi", "uInk0", "uInk1", "uInk2", "uInk3", "uStrength", "uPaper"]) {
     U[k] = gl.getUniformLocation(prog, k);
   }
   ["uT0", "uT1", "uT2", "uT3"].forEach((k, i) => gl.uniform1i(U[k], i));
@@ -91,14 +84,12 @@ export function setStyle(R, style) {
 }
 
 // Draw one view. cam: { s (screen px per slide px, CSS), ox, oy (CSS px of slide origin) }.
-// active: channel indices that are on. lens: null or { x, y, r } in CSS px. Returns the tile wish list.
-export function drawView(R, loader, P, cam, active, dpr, W, H, lens) {
+// active: channel indices that are on. Returns the tile wish list.
+export function drawView(R, loader, P, cam, active, dpr, W, H) {
   const { gl, U } = R;
   gl.uniform2f(U.uView, W * dpr, H * dpr);
-  gl.uniform1f(U.uViewH, H * dpr);
   const want = [];
-  const pass = (c, lensU) => {
-    gl.uniform3fv(U.uLens, lensU);
+  const pass = (c) => {
     const x0 = -c.ox / c.s, y0 = -c.oy / c.s, x1 = (W - c.ox) / c.s, y1 = (H - c.oy) / c.s;
     const ideal = Math.max(0, Math.min(P.levels.length - 1, Math.floor(Math.log2(Math.max(1, 1 / (c.s * dpr))))));
     for (let z = P.levels.length - 1; z >= ideal; z--) {
@@ -126,16 +117,9 @@ export function drawView(R, loader, P, cam, active, dpr, W, H, lens) {
     }
   };
   gl.viewport(0, 0, W * dpr, H * dpr);
-  pass(cam, [0, 0, 0]);
-  if (lens) {
-    // the lens magnifies around the pointer: the slide point under it stays under it
-    const k = lens.k;
-    const lc = { s: cam.s * k, ox: lens.x - (lens.x - cam.ox) * k, oy: lens.y - (lens.y - cam.oy) * k };
-    pass(lc, [lens.x * dpr, lens.y * dpr, lens.r * dpr]);
-    lens.cam = lc;
-  }
-  // nearest the centre of the view (or the lens) first
-  const fx = lens ? (lens.x - cam.ox) / cam.s : (W / 2 - cam.ox) / cam.s, fy = lens ? (lens.y - cam.oy) / cam.s : (H / 2 - cam.oy) / cam.s;
+  pass(cam);
+  // nearest the centre of the view first
+  const fx = (W / 2 - cam.ox) / cam.s, fy = (H / 2 - cam.oy) / cam.s;
   for (const w of want) w.d = (w.cx - fx) ** 2 + (w.cy - fy) ** 2 - (w.z === P.levels.length - 1 ? 1e15 : 0);
   want.sort((a, b) => a.d - b.d);
   return want;

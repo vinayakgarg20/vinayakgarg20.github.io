@@ -1,0 +1,28 @@
+# Refreshes the open-source section's numbers. The result goes to the `stats` branch as a single
+# commit, so main's history stays clean and the site isn't rebuilt each time.
+name: GitHub stats
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/fetch_github.py, .github/workflows/github-stats.yml]
+permissions:
+  contents: write
+concurrency: github-stats
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/fetch_github.py stats
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Publish to the stats branch
+        working-directory: stats
+        run: |
+          git init -q -b stats
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "chore: refresh GitHub stats"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" stats

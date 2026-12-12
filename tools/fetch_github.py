@@ -1,95 +1,101 @@
-"""Snapshot the GitHub activity the open-source section shows: the contribution calendar and
-the outside projects with merged or open pull requests. Run before publishing; it needs `gh`
-signed in as the site owner. Avatars are saved as small greyscale PNGs so the page makes no
-requests to GitHub.
+"""Write the GitHub activity the open-source section shows: the contribution calendar and the outside
+projects with merged or open pull requests.
 
-The calendar is the one GitHub shows on the public profile, which includes private
-contributions. Closed, unmerged PRs and PRs to the owner's own or employer's repositories are
-left out. Other accounts to leave out (an employer's organisation, a friend's repositories) are
-read from SKIP_OWNERS, comma-separated, so their names don't live in this public file.
+It reads public data only, so the token GitHub gives a workflow is enough. The calendar is the one on
+the public profile, which counts private contributions too. Drafts, closed unmerged pull requests and
+the owner's own repositories are left out, and so are repositories with fewer than MIN_STARS stars,
+which are coursework and friends' projects rather than open-source work.
 
-Usage: SKIP_OWNERS=org1,user2 python tools/fetch_github.py
+.github/workflows/github-stats.yml runs this every few hours and puts the result on the `stats`
+branch, where the page reads it. The copy in data/ is what the page shows until then.
+
+Usage: GITHUB_TOKEN=$(gh auth token) python tools/fetch_github.py <out_dir>
 """
-import io
 import json
 import os
-import subprocess
+import sys
 import urllib.request
-from collections import defaultdict
-from datetime import date
+from datetime import datetime, timezone
 from pathlib import Path
 
-from PIL import Image, ImageOps
-
 LOGIN = "vinayakgarg20"
-SKIP_OWNERS = {LOGIN, *filter(None, os.environ.get("SKIP_OWNERS", "").split(","))}
-OUT = Path("data/github.json")
-AVATARS = Path("data/orgs")
-
-# how each owner is named on the page; personal accounts are named by their project
-OWNER_NAMES = {
-    "hyparam": "Hyperparam", "geotiffjs": "geotiff.js", "fideus-labs": "Fideus Labs",
-    "developmentseed": "Development Seed", "Kitware": "Kitware", "zarr-developers": "Zarr",
-    "vitessce": "Vitessce", "visgl": "vis.gl", "pearcetm": "GeoTIFFTileSource", "manzt": "zarrita.js",
-    "ivmartel": "DWV", "hms-dbmi": "HMS DBMI", "google": "Google", "genome-spy": "GenomeSpy",
-    "duckdb": "DuckDB", "dcmjs-org": "dcmjs", "dask": "Dask", "cogeotiff": "cogeotiff",
-    "bioio-devs": "BioIO", "apache": "Apache Arrow", "ImagingDataCommons": "Imaging Data Commons",
+MIN_STARS = 3
+# projects better known by a name their owner's profile doesn't carry
+NAMES = {
+    "hyparam": "Hyperparam", "geotiffjs": "geotiff.js", "fideus-labs": "Fideus Labs", "zarr-developers": "Zarr",
+    "visgl": "vis.gl", "pearcetm": "GeoTIFFTileSource", "manzt": "zarrita.js", "ivmartel": "DWV",
+    "hms-dbmi": "HMS DBMI", "genome-spy": "GenomeSpy", "duckdb": "DuckDB", "dcmjs-org": "dcmjs", "dask": "Dask",
+    "cogeotiff": "cogeotiff", "bioio-devs": "BioIO", "apache": "Apache Arrow", "vitessce": "Vitessce",
+    "ImagingDataCommons": "Imaging Data Commons", "developmentseed": "Development Seed", "google": "Google",
+    "Kitware": "Kitware", "openlayers": "OpenLayers",
 }
 
+CALENDAR = """query($login: String!) { user(login: $login) { contributionsCollection { contributionCalendar {
+  totalContributions weeks { contributionDays { date contributionCount } } } } } }"""
+PULLS = """query($q: String!, $after: String) { search(query: $q, type: ISSUE, first: 100, after: $after) {
+  pageInfo { hasNextPage endCursor }
+  nodes { ... on PullRequest { title state isDraft createdAt repository {
+    name isPrivate stargazerCount owner { login ... on Organization { name } } } } } } }"""
 
-def gh(*args: str) -> str:
-    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+
+def graphql(query: str, **variables) -> dict:
+    req = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=json.dumps({"query": query, "variables": variables}).encode(),
+        headers={"Authorization": f"bearer {os.environ['GITHUB_TOKEN']}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        body = json.load(r)
+    if body.get("errors"):
+        raise RuntimeError(body["errors"])
+    return body["data"]
 
 
 def calendar() -> dict:
-    q = """query { viewer { contributionsCollection { contributionCalendar {
-      totalContributions weeks { contributionDays { date contributionCount } } } } } }"""
-    c = json.loads(gh("api", "graphql", "-f", f"query={q}"))["data"]["viewer"]["contributionsCollection"]
-    cal = c["contributionCalendar"]
+    cal = graphql(CALENDAR, login=LOGIN)["user"]["contributionsCollection"]["contributionCalendar"]
     days = [[d["date"], d["contributionCount"]] for w in cal["weeks"] for d in w["contributionDays"]]
     return {"total": cal["totalContributions"], "days": days}
 
 
+def pulls() -> list:
+    out, after = [], None
+    while True:
+        page = graphql(PULLS, q=f"author:{LOGIN} is:pr is:public -user:{LOGIN}", after=after)["search"]
+        out += page["nodes"]
+        if not page["pageInfo"]["hasNextPage"]:
+            return out
+        after = page["pageInfo"]["endCursor"]
+
+
 def projects() -> list:
-    rows = json.loads(gh("search", "prs", "--author", LOGIN, "--limit", "300",
-                         "--json", "repository,state,isDraft,title,url,createdAt"))
-    by_owner = defaultdict(lambda: defaultdict(lambda: {"merged": [], "open": []}))
-    for r in rows:
-        owner, repo = r["repository"]["nameWithOwner"].split("/")
-        state = r["state"].lower()
-        if owner in SKIP_OWNERS or r["isDraft"] or state not in ("merged", "open"):
+    owners = {}
+    for pr in pulls():
+        repo = pr["repository"]
+        if repo["isPrivate"] or pr["isDraft"] or pr["state"] not in ("MERGED", "OPEN") or repo["stargazerCount"] < MIN_STARS:
             continue
-        by_owner[owner][repo][state].append({"title": r["title"], "url": r["url"], "date": r["createdAt"][:10]})
-    out = []
-    for owner, repos in by_owner.items():
-        merged = sum(len(v["merged"]) for v in repos.values())
-        opened = sum(len(v["open"]) for v in repos.values())
-        out.append({"owner": owner, "name": OWNER_NAMES.get(owner, owner), "merged": merged, "open": opened,
-                    "repos": [{"repo": k, **v} for k, v in sorted(repos.items())]})
-    out.sort(key=lambda o: (-o["merged"], -(o["merged"] + o["open"]), o["name"].lower()))
+        login = repo["owner"]["login"]
+        o = owners.setdefault(login, {"owner": login, "name": NAMES.get(login) or repo["owner"].get("name") or login,
+                                      "merged": 0, "open": 0, "repos": set(), "prs": []})
+        o["merged" if pr["state"] == "MERGED" else "open"] += 1
+        o["repos"].add(repo["name"])
+        o["prs"].append({"date": pr["createdAt"][:10], "merged": pr["state"] == "MERGED", "title": pr["title"]})
+    out = [{**o, "repos": sorted(o["repos"])} for o in owners.values()]
+    out.sort(key=lambda o: (-o["merged"], -o["open"], o["name"].lower()))
     return out
 
 
-def save_avatar(owner: str) -> None:
-    AVATARS.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(f"https://github.com/{owner}.png?size=96") as r:
-        im = Image.open(io.BytesIO(r.read())).convert("RGBA")
-    bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
-    grey = ImageOps.grayscale(Image.alpha_composite(bg, im)).resize((64, 64), Image.LANCZOS)
-    grey.save(AVATARS / f"{owner}.png", optimize=True)
-
-
-def main() -> None:
+def main(out: str) -> None:
+    root = Path(out)
+    root.mkdir(parents=True, exist_ok=True)
     projs = projects()
-    for p in projs:
-        save_avatar(p["owner"])
-    data = {"fetched": date.today().isoformat(), "calendar": calendar(), "projects": projs}
-    OUT.write_text(json.dumps(data, separators=(",", ":")))
-    m = sum(p["merged"] for p in projs)
-    o = sum(p["open"] for p in projs)
-    print(f"{data['calendar']['total']} contributions; {len(projs)} owners, "
-          f"{sum(len(p['repos']) for p in projs)} projects, {m} merged, {o} open")
+    cal = calendar()
+    # an empty answer is a failed read, not a year without work: stop, and the page keeps the last good copy
+    if not projs or not cal["total"]:
+        raise SystemExit("GitHub returned no projects or no contributions; nothing written")
+    data = {"fetched": datetime.now(timezone.utc).isoformat(timespec="seconds"), "calendar": cal, "projects": projs}
+    (root / "github.json").write_text(json.dumps(data, separators=(",", ":")))
+    print(f"{cal['total']} contributions; {sum(p['merged'] for p in projs)} merged and "
+          f"{sum(p['open'] for p in projs)} open across {sum(len(p['repos']) for p in projs)} projects, {len(projs)} owners")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1])

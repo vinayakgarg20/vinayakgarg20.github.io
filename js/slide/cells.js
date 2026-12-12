@@ -1,10 +1,7 @@
 // The cell layer, read from the same Zarr + Parquet store the format race measures: outlines and
-// centres from Zarr, one 512 px tile at a time, and attribute columns from Parquet only when a
-// chapter colours by one. Drawing follows one render budget: zoomed out it draws a fair sample of
+// centres, one 512 px tile at a time. Drawing follows one render budget: zoomed out it draws a fair sample of
 // centres, zoomed in every outline in view, and never more than the budget per frame.
 import * as zarr from "../vendor/zarrita/zarrita.js";
-import { parquetMetadataAsync, parquetRead } from "../vendor/hyparquet.js";
-import { rangeFile } from "./remote-file.js";
 
 export async function openCells(base) {
   const store = new zarr.FetchStore(new URL(`${base}/cells.zarr`, location.href).href);
@@ -17,17 +14,13 @@ export async function openCells(base) {
   const tiles = new Map();     // tile id -> { n, cx, cy, off, xy } once loaded
   const loading = new Map();
   const stats = { tiles: 0, bytes: 0 };
-  const attrCache = new Map();
-  let attrMeta = null;
-  let reads = new AbortController();   // cancel() aborts the tile reads in flight; they retry when next drawn
 
   async function loadTile(t) {
     const a = ts.data[t], b = te.data[t];
     if (b <= a) return { n: 0 };
-    const opts = { signal: reads.signal };
-    const [cen, off] = await Promise.all([zarr.get(centres, [zarr.slice(a, b), null], opts), zarr.get(ringOff, [zarr.slice(a, b + 1)], opts)]);
+    const [cen, off] = await Promise.all([zarr.get(centres, [zarr.slice(a, b), null]), zarr.get(ringOff, [zarr.slice(a, b + 1)])]);
     const v0 = off.data[0], v1 = off.data[b - a];
-    const xy = await zarr.get(coords, [zarr.slice(v0, v1), null], opts);
+    const xy = await zarr.get(coords, [zarr.slice(v0, v1), null]);
     const n = b - a;
     const cx = new Float32Array(n), cy = new Float32Array(n);
     for (let i = 0; i < n; i++) { cx[i] = cen.data[2 * i] / S; cy[i] = cen.data[2 * i + 1] / S; }
@@ -50,31 +43,12 @@ export async function openCells(base) {
   }
   function tile(t) {
     if (tiles.has(t)) return tiles.get(t);
-    if (!api.hold) whenLoaded(t).catch(() => {});   // a failed tile is tried again the next time it is drawn
+    whenLoaded(t).catch(() => {});   // a failed tile is tried again the next time it is drawn
     return null;
   }
 
-  // one attribute column for every row, from the Parquet table: only that column's pages are read
-  async function attribute(name) {
-    if (attrCache.has(name)) return attrCache.get(name);
-    const p = (async () => {
-      const file = await rangeFile(`${base}/cells-attrs.parquet`);
-      attrMeta = attrMeta || (await parquetMetadataAsync(file, { initialFetchSize: 1 << 16 }));
-      let out;
-      await parquetRead({ file, metadata: attrMeta, columns: [name], onComplete: (rows) => { out = Float32Array.from(rows, (r) => r[0]); } });
-      return out;
-    })();
-    attrCache.set(name, p);
-    return p;
-  }
-
   const api = {
-    meta, stats, tile, whenLoaded, attribute, onLoad: null,
-    // while hold is set, drawing starts no new reads (the format race times its own requests alone)
-    hold: false,
-    // settles once every read already started has finished, failed ones included
-    idle: () => Promise.allSettled([...loading.values(), ...attrCache.values()]),
-    cancel() { reads.abort(); reads = new AbortController(); },
+    meta, stats, tile, whenLoaded, onLoad: null,
     tileIds(x0, y0, x1, y1) {
       const T = meta.tile, out = [];
       const q0 = Math.max(0, Math.floor(x0 / T)), q1 = Math.min(meta.tiles_x - 1, Math.floor(x1 / T));

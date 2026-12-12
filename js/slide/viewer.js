@@ -1,6 +1,6 @@
-// The slide viewer: one camera over a multichannel tile pyramid, a WebGL layer for the image, a 2D
-// layer on top for cells and labels, and a magnifier that follows the mouse. Chapters of the page
-// switch its mode; a mode can draw on the overlay, react to clicks and own the readout.
+// The slide viewer on the case pages: one camera over a multichannel tile pyramid, a WebGL layer for
+// the image and a 2D layer on top for cells. A mode draws on the overlay, can react to clicks and
+// owns the readout.
 import { loadPyramid, TileLoader } from "./pyramid.js";
 import { createRenderer, drawView, setStyle } from "./render.js";
 
@@ -22,10 +22,8 @@ export async function createViewer(host, { base, reduce }) {
     W: 0, H: 0, dpr: 1,
     cam: { x: P.width / 2, y: P.height / 2, z: 1 },
     goal: { x: P.width / 2, y: P.height / 2, z: 1 },
-    pointer: null, lensOn: true, lensK: 4, lensR: 110,
     drag: null, mode: null, dirty: true, visible: true, last: 0,
-    channels: P.channels.map((c, i) => ({ on: true, lo: 0.04, hi: i === 0 ? 0.75 : 0.85, strength: 0.85, accent: false })),
-    accent: Math.min(2, P.channels.length - 1),   // the membrane stain: it draws the cell borders
+    channels: P.channels.map((c, i) => ({ on: true, lo: 0.04, hi: i === 0 ? 0.75 : 0.85, strength: i === 0 ? 1 : 0.8 })),
   };
   const listeners = new Set();
   const emit = () => listeners.forEach((f) => f(api));
@@ -40,16 +38,11 @@ export async function createViewer(host, { base, reduce }) {
     c.x = clamp(c.x, 0, P.width); c.y = clamp(c.y, 0, P.height);
   };
 
+  // light through a stained section: each stain absorbs towards its own ink
   function style() {
-    const ink = hex(css("--ink")), stain = hex(css("--stain")), ink3 = hex(css("--ink-3"));
     setStyle(R, {
       paper: hex(css("--paper")),
-      channels: state.channels.map((c, i) => ({
-        on: c.on, lo: c.lo, hi: c.hi,
-        // DAPI in full ink; the highlighted channel in the accent; the rest in soft grey ink
-        ink: i === state.accent ? stain : i === 0 ? ink : ink3,
-        strength: i === state.accent ? 0.95 : i === 0 ? c.strength : c.strength * 0.55,
-      })),
+      channels: state.channels.map((c, i) => ({ on: c.on, lo: c.lo, hi: c.hi, ink: hex(css(`--slide-${i}`)), strength: c.strength })),
     });
     state.dirty = true;
   }
@@ -90,37 +83,20 @@ export async function createViewer(host, { base, reduce }) {
     draw(t);
   }
 
-  function lensNow() {
-    if (!state.lensOn || !state.pointer || state.drag?.on || state.mode?.noLens) return null;
-    const r = Math.min(state.lensR, state.W * 0.28);
-    return { x: state.pointer.x, y: state.pointer.y, r, k: Math.min(state.lensK, ZMAX / state.cam.z) };
-  }
-
   function draw(t) {
     const v = camOf();
     const active = state.channels.map((c, i) => (c.on ? i : -1)).filter((i) => i >= 0);
     loader.frame++;
-    const lens = lensNow();
-    // the camera inside the lens: same point under the cursor, k times the scale
-    if (lens) lens.cam = { s: v.s * lens.k, ox: lens.x - (lens.x - v.ox) * lens.k, oy: lens.y - (lens.y - v.oy) * lens.k };
     const gl = R.gl;
     const paper = hex(css("--paper"));
     gl.clearColor(paper[0], paper[1], paper[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const want = drawView(R, loader, P, v, active, state.dpr, state.W, state.H, lens && lens.k > 1.05 ? lens : null);
+    const want = drawView(R, loader, P, v, active, state.dpr, state.W, state.H);
     loader.want(want.slice(0, 64));
     ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
     ctx.clearRect(0, 0, state.W, state.H);
-    const view = { ...v, W: state.W, H: state.H, z: state.cam.z, lens, t, P, toScreen, toSlide, ctx };
+    const view = { ...v, W: state.W, H: state.H, z: state.cam.z, t, P, toScreen, toSlide, ctx };
     if (state.mode && state.mode.draw) state.mode.draw(view);
-    if (lens) {
-      ctx.save();
-      ctx.strokeStyle = css("--ink"); ctx.lineWidth = 1.25;
-      ctx.beginPath(); ctx.arc(lens.x, lens.y, lens.r, 0, Math.PI * 2); ctx.stroke();
-      ctx.font = `500 10.5px ${css("--mono")}`; ctx.fillStyle = css("--ink-2");
-      ctx.fillText(`×${lens.k.toFixed(lens.k < 2 ? 1 : 0)}`, lens.x + lens.r * 0.72, lens.y + lens.r * 0.92);
-      ctx.restore();
-    }
     emit();
   }
 
@@ -128,16 +104,14 @@ export async function createViewer(host, { base, reduce }) {
   const local = (e) => { const r = overlay.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   overlay.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
-    if (e.pointerType === "touch") { state.pointer = local(e); state.dirty = true; return; }  // touch scrolls the page; press shows the lens
+    if (e.pointerType === "touch") return;      // touch scrolls the page; a tap arrives as a click below
     state.drag = { ...local(e), x0: state.goal.x, y0: state.goal.y, on: false };
     overlay.setPointerCapture(e.pointerId);
   });
   overlay.addEventListener("pointermove", (e) => {
-    const p = local(e);
-    if (e.pointerType !== "touch" || state.pointer) state.pointer = p;
-    state.dirty = true;
     const d = state.drag;
     if (!d) return;
+    const p = local(e);
     if (!d.on) {
       if (Math.hypot(p.x - d.x, p.y - d.y) < 4) return;   // a click with a wobble doesn't pan
       d.on = true; host.classList.add("dragging");
@@ -147,19 +121,22 @@ export async function createViewer(host, { base, reduce }) {
     state.goal.y = d.y0 - (p.y - d.y) / s;
     clampCam(state.goal);
   });
+  const tap = (e) => {
+    if (!state.mode || !state.mode.click) return;
+    const p = local(e);
+    state.mode.click(toSlide(p.x, p.y), p, api);
+    state.dirty = true;
+  };
   const end = (e) => {
     const d = state.drag;
     state.drag = null; host.classList.remove("dragging");
-    if (e.pointerType === "touch") { state.pointer = null; state.dirty = true; return; }
-    if (d && !d.on && e.type === "pointerup" && state.mode && state.mode.click) {
-      const p = local(e);
-      state.mode.click(toSlide(p.x, p.y), p, api);
-      state.dirty = true;
-    }
+    if (!d || d.on || e.type !== "pointerup") return;
+    tap(e);
   };
   overlay.addEventListener("pointerup", end);
   overlay.addEventListener("pointercancel", end);
-  overlay.addEventListener("pointerleave", () => { state.pointer = null; state.dirty = true; });
+  // a finger that taps without scrolling ends in a click; a mouse click was already handled above
+  overlay.addEventListener("click", (e) => { if (e.pointerType === "touch") tap(e); });
   overlay.addEventListener("wheel", (e) => {
     // a plain wheel scrolls the page; pinch (ctrl + wheel) or Cmd/Ctrl + scroll zooms
     if (!e.ctrlKey && !e.metaKey) return;
@@ -197,9 +174,6 @@ export async function createViewer(host, { base, reduce }) {
       if (reduce) Object.assign(state.cam, state.goal);
     },
     zoomBy(f) { zoomAt(state.W / 2, state.H / 2, f); },
-    setChannel(i, on) { state.channels[i].on = on; style(); },
-    setAccent(i) { state.accent = i; style(); },
-    setLens(on) { state.lensOn = on; state.dirty = true; },
   };
   return api;
 }

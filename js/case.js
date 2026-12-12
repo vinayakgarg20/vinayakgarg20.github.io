@@ -1,21 +1,29 @@
-// Case pages: the same slide viewer as the home page, fixed in the mode of that piece of work.
-import "./site.js";
+// Case pages: the small live slide or the format race, whichever the page has, started only when it
+// scrolls near.
 import { mountViewer } from "./slide/mount.js";
+import { mountRace } from "./race-table.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const host = document.querySelector("figure.viewer[data-mode]");
-if (host) {
-  mountViewer(host, { reduce }).then(({ viewer, modes, frame }) => {
-    viewer.setMode(modes[host.dataset.mode]);
-    frame(host.dataset.view || "0,0,1,1");
-    const budget = host.querySelector('[data-control="budget"] input');
-    if (budget) {
-      const out = host.querySelector('[data-control="budget"] output');
-      budget.addEventListener("input", () => {
-        modes.budget.value = Number(budget.value);
-        out.textContent = Number(budget.value).toLocaleString("en-GB");
-        viewer.redraw();
-      });
-    }
-  }, () => {});
+
+async function startSlide(host) {
+  const { viewer, modes, frame } = await mountViewer(host, { reduce });
+  viewer.setMode(modes[host.dataset.mode]);
+  frame(host.dataset.view);
+  Object.assign(viewer.state.cam, viewer.state.goal);      // open on the view, without flying to it
+  const input = host.querySelector(".budget input");
+  input?.addEventListener("input", () => {
+    modes.budget.value = Number(input.value);
+    host.querySelector(".budget output").textContent = Number(input.value).toLocaleString("en-GB");
+    viewer.redraw();
+  });
 }
+
+const warn = (err) => console.warn("demo:", err instanceof Error ? err.message : String(err));
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    io.unobserve(e.target);
+    (e.target.matches(".viewer") ? startSlide : mountRace)(e.target).catch(warn);
+  }
+}, { rootMargin: "600px" });
+document.querySelectorAll("figure.viewer, .race").forEach((e) => io.observe(e));

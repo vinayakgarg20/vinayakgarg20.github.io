@@ -50,9 +50,7 @@ export class TileLoader {
     this.pump();
   }
 
-  // hold: stop starting new requests (the format race sets it, so tiles don't share its network)
   pump() {
-    if (this.hold) return;
     while (this.pending.size < this.maxInFlight && this.queue.length) {
       const w = this.queue.shift();
       const ctl = new AbortController();
