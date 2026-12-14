@@ -15,7 +15,7 @@ export function makeModes({ viewer, cells, readout }) {
     name: "budget", value: 3000,
     draw(view) {
       const t0 = performance.now();
-      const r = drawCells(cells, view, { budget: this.value, ink: ink(), stroke: 0.8 });
+      const r = drawCells(cells, view, { budget: this.value, ink: mark(), stroke: 0.8 });   // the slide is pale, so the site's white ink would vanish on it
       const ms = performance.now() - t0;
       say(`${fmt.format(r.drawn)} of ${fmt.format(r.inView)} cells drawn as ${r.outlines ? "outlines" : "points"} · ${ms.toFixed(1)} ms`);
     },
@@ -48,7 +48,11 @@ export function makeModes({ viewer, cells, readout }) {
         ring.forEach(([x, y], i) => { const p = view.toScreen(x, y); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
         ctx.closePath();
       };
-      if (r.ref) { path(r.ref); ctx.setLineDash([3, 3]); ctx.strokeStyle = ink(); ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]); }
+      // 10x's outline: dark dashes over a white line, so it shows on pale glass and on dark nuclei alike
+      if (r.ref) {
+        path(r.ref); ctx.strokeStyle = ink(); ctx.lineWidth = 2; ctx.stroke();
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = css("--ground"); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+      }
       path(r.ring);
       ctx.fillStyle = `color-mix(in srgb, ${mark()} 22%, transparent)`; ctx.fill();
       ctx.strokeStyle = mark(); ctx.lineWidth = 2; ctx.stroke();

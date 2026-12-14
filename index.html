@@ -33,7 +33,7 @@
         <dl class="facts"><div><dt>for a whole slide</dt><dd>58 min</dd></div><div><dt>the speed we started at</dt><dd>20x</dd></div></dl>
         <p class="more"><a href="work/pipelines.html">How it works</a></p>
       </div>
-      <div class="stage"></div>
+      <div class="stage"><p class="playing" aria-hidden="true" data-usual="hold all 19 pictures at once, then find the cells." data-usual-stat="159 GiB, more than most GPUs can hold" data-mine="stream the slide through the model a tile at a time." data-mine-stat="58 min for a whole slide"></p></div>
     </div>
   </article>
   <article class="work" data-n="64" data-many="text" data-one="tiles">
@@ -43,9 +43,9 @@
         <h2>You can stream a slide piece by piece. Its cell outlines <span class="times" data-many="come as one long text file." data-one="can stream now too.">come as one long text file.</span></h2>
         <p class="why">Outlines are often shared as GeoJSON, where you read the whole file to draw any part of it. I designed a format that keeps neighbouring cells together, with shapes in Zarr and measurements in Parquet, so a viewer fetches only what's on screen.</p>
         <dl class="facts"><div><dt>outlines in one layer</dt><dd>259,030</dd></div><div><dt>to read every one</dt><dd>34 s</dd></div></dl>
-        <p class="more"><a href="work/zarr-parquet.html">How it works</a></p>
+        <p class="more"><a href="work/zarr-parquet.html">How it works, and a format race you can run</a></p>
       </div>
-      <div class="stage"></div>
+      <div class="stage"><p class="playing" aria-hidden="true" data-usual="one long GeoJSON file. To draw one view, read all of it." data-usual-stat="28.3 MB read to draw one view" data-mine="tiles. Fetch only the ones under the view." data-mine-stat="1.3 MB for the same view, in the format race"></p></div>
     </div>
   </article>
   <article class="work" data-n="64" data-many="slide" data-one="cells">
@@ -56,9 +56,9 @@
         <p class="why">10x Genomics' Xenium maps single RNA molecules in tissue, and its own viewer is a desktop app. Ours runs in a browser tab. I gave every frame a fixed drawing budget, spent on a fair sample when you're far out and on exact outlines up close.</p>
         <dl class="facts"><div><dt>cells on one slide</dt><dd>254,480</dd></div><div><dt>to settle after a zoom</dt><dd>under 1 s</dd></div></dl>
         <p class="aside">The picture here works the same way. Both views are drawn with the same <span data-dots>80,000</span> dots.</p>
-        <p class="more"><a href="work/xenium-viewer.html">How it works</a></p>
+        <p class="more"><a href="work/xenium-viewer.html">How it works, on a slide you can zoom</a></p>
       </div>
-      <div class="stage"></div>
+      <div class="stage"><p class="playing" aria-hidden="true" data-usual="fixed zoom levels decide which cells get drawn." data-usual-stat="7,802 cells drawn at 0.4x on one slide" data-mine="one drawing budget per frame: a fair sample far out, exact outlines up close." data-mine-stat="31,208 cells drawn at 0.4x on the same slide"></p></div>
     </div>
   </article>
   <article class="work" data-n="64" data-many="every" data-one="edge">
@@ -71,7 +71,7 @@
         <p class="aside">You can try this one yourself <a href="#contact">at the end of the page</a>.</p>
         <p class="more"><a href="work/zarr-parquet.html#counting">How it works</a></p>
       </div>
-      <div class="stage"></div>
+      <div class="stage"><p class="playing" aria-hidden="true" data-usual="test every cell against the line." data-usual-stat="{n} cells tested in this picture" data-mine="add up the squares inside, and test only the cells along the line." data-mine-stat="{n} cells tested in this picture"></p></div>
     </div>
   </article>
   <article class="work" data-n="64" data-many="traced" data-one="clicked">
@@ -81,9 +81,9 @@
         <h2>Pathology models learn from outlines drawn <span class="times" data-many="by hand, point by point." data-one="with one click.">by hand, point by point.</span></h2>
         <p class="why">Tracing one structure can take a pathologist up to three minutes, and the models that could help usually need a server with a big GPU. I got one to run inside the browser, on the pathologist's own machine. They click, and it draws the outline.</p>
         <dl class="facts"><div><dt>from click to outline</dt><dd>2 s</dd></div><div><dt>of GPU memory at its peak</dt><dd>1.5 GB</dd></div></dl>
-        <p class="more"><a href="work/magic-annotator.html">How it works</a></p>
+        <p class="more"><a href="work/magic-annotator.html">How it works, and a cell you can click</a></p>
       </div>
-      <div class="stage"></div>
+      <div class="stage"><p class="playing" aria-hidden="true" data-usual="trace the outline by hand, point by point." data-usual-stat="up to 3 minutes for one structure" data-mine="one click, and a model in the browser draws it." data-mine-stat="about 2 s"></p></div>
     </div>
   </article>
   </div>
@@ -94,11 +94,12 @@
       <p>I write the same data with every writer I can find, read it back with every reader, and chase whatever disagrees. <span data-oss="sum"></span></p>
     </div>
     <figure class="year">
-      <figcaption aria-live="polite"></figcaption>
+      <figcaption></figcaption>
       <div class="year-chart"></div>
+      <p class="day-hint" hidden>Point at a day or tap it to see what landed.<span> The arrow keys work too.</span></p>
+      <div class="day" aria-live="polite"></div>
     </figure>
-    <ul class="orgs" aria-label="Projects I've sent fixes to"></ul>
-    <p class="key" hidden>Bright names have merged fixes, dimmer ones are in review.</p>
+    <div class="fixes" role="region"></div>
     <div class="own two">
       <h3><a href="https://vinayakgarg20.github.io/geotiff-jpeg2000/">geotiff-jpeg2000</a></h3>
       <div><p>My own npm package. It opens JPEG 2000 slides, like Aperio SVS files and Xenium morphology images, in the browser with geotiff.js, OpenSeadragon and Viv.</p>

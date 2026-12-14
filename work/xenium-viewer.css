@@ -1,0 +1,55 @@
+/* The Xenium page: the live slide sits right under the title with two charts of the reader's own frames
+   beside it, and the one measured comparison is drawn as bars. */
+
+.case-hero.xv-hero { padding-top: clamp(5.5rem, 13svh, 7.5rem); }
+.xv-hero h1 { max-width: 18em; margin-bottom: 1.25rem; font-size: clamp(2.1rem, 4.2vw, 4rem); }
+.xv-hero .meta { margin-bottom: 1rem; }
+.xv-hero .tldr { max-width: 40em; }
+.cs.xv-demo { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); align-items: start; padding-top: clamp(2.25rem, 4vw, 3.5rem); }
+.xv-demo figure.viewer { margin: 0; }
+.xv-demo .v-canvas { height: clamp(18rem, 56svh, 34rem); }
+
+.xv-live { font-size: 0.9375rem; color: var(--dim); }
+.xv-live[hidden] { display: none; }
+.xv-live-intro { color: var(--ink); }
+.cs .xv-live figure { position: relative; margin: 0 0 1.25rem; }
+.xv-live svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.cs .xv-live figcaption { margin-top: 0.35rem; font-size: 0.875rem; line-height: 1.4; }
+.xv-live-sum { min-height: 1.4em; font-variant-numeric: tabular-nums; }
+.xv-live .grid { stroke: var(--faint); }
+.xv-live .axis { fill: var(--dim); font: 400 11px var(--sans); font-variant-numeric: tabular-nums; }
+.xv-live .ref { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.xv-live .limit { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.xv-live .ref-label { fill: var(--dim); font: 400 11px var(--sans); }
+.xv-live .limit-label { fill: var(--ink); font: 500 11px var(--sans); }
+.xv-live .dot { fill: var(--hot); fill-opacity: 0.75; stroke: var(--ground); stroke-width: 1; }
+.xv-live .dot.old { fill: var(--dim); fill-opacity: 0.45; }
+.xv-live .dot.now { fill-opacity: 1; stroke: var(--ink); stroke-width: 1.5; }
+.xv-tip { position: absolute; top: 0; left: 0; z-index: 1; padding: 0.3rem 0.5rem; background: var(--ink); color: var(--ground); font-size: 0.8125rem; line-height: 1.3; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.xv-tip[hidden] { display: none; }
+
+.cs figure.xv-bars { margin: 1.75rem 0 2rem; }
+.cs .xv-bars h3 { margin: 0 0 0.9rem; font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--ink); }
+.xv-bars ol { margin: 0; padding: 0; list-style: none; font-size: 1rem; }
+.cs .xv-bars li { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 4.5rem; align-items: center; column-gap: 1rem; margin: 0 0 0.7rem; }
+.xv-bars .label { color: var(--dim); line-height: 1.3; }
+.xv-bars .track { display: block; height: 0.75rem; }
+.xv-bars .fill { display: block; height: 100%; width: calc(var(--v) * 100%); min-width: 3px; background: #7a5a92; border-radius: 0 4px 4px 0; }
+.xv-bars .val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.xv-bars .hot .label, .xv-bars .hot .val { color: var(--ink); font-weight: 600; }
+.xv-bars .hot .fill { background: var(--hot); }
+
+.cs .xv-facts { display: flex; flex-wrap: wrap; gap: 1.25rem clamp(2rem, 5vw, 4rem); margin: 1.75rem 0 2rem; }
+.xv-facts dd { font-size: clamp(1.8rem, 3vw, 2.6rem); }
+
+@media (max-width: 1100px) {
+  .cs.xv-demo { grid-template-columns: minmax(0, 1fr); row-gap: 1.75rem; }
+  .xv-live { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+  .xv-live-intro, .xv-live-sum { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .xv-demo .v-canvas { height: clamp(17rem, 52svh, 24rem); }
+  .xv-live { grid-template-columns: minmax(0, 1fr); }
+  .cs .xv-bars li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.35rem; }
+  .xv-bars .track { grid-column: 1 / -1; grid-row: 2; }
+}

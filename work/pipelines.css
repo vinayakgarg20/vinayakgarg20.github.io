@@ -1,0 +1,58 @@
+/* The pipelines page only: the tile sketch at the top and the three bar charts of measured numbers. */
+
+.pl-lede { max-width: 38em; }
+.pl-sketch { margin: clamp(2.5rem, 5vw, 4rem) 0 0; max-width: 46rem; }
+.pl-sketch svg { display: block; width: 100%; height: auto; }
+.pl-sketch .t { fill: var(--lift); }
+.pl-sketch .t.done { fill: #48245f; }
+.pl-sketch .t.extra { fill: rgb(255 92 157 / 0.38); }
+.pl-sketch .t.now { fill: var(--hot); }
+.pl-sketch .ch, .pl-sketch .bg { fill: var(--ground); stroke: rgb(246 233 241 / 0.28); }
+.pl-sketch .bg { stroke: none; }
+.pl-sketch .win { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.pl-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1rem; }
+.pl-controls button { font: 500 0.9375rem/1 var(--sans); padding: 0.7rem 0.95rem; color: var(--ink); background: transparent; border: 1px solid var(--faint); cursor: pointer; }
+.pl-controls button[aria-pressed="true"] { color: var(--ground); background: var(--ink); border-color: var(--ink); }
+.pl-controls button:hover { border-color: var(--hot); }
+.pl-controls .pl-pause { margin-left: auto; }
+.pl-readout { margin: 0.75rem 0 0; min-height: 3em; font-variant-numeric: tabular-nums; }
+.pl-sketch figcaption { margin-top: 0.5rem; font-size: 0.9375rem; color: var(--dim); max-width: 46rem; }
+
+/* horizontal bars: label, bar, value; the scale is linear on purpose so small things look small */
+.bars { margin: 2rem 0 0.6rem; padding: 0; list-style: none; }
+.bars li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 5.5rem; align-items: center; gap: 0.25rem 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--faint); font-size: 1rem; }
+.bars .track { height: 14px; }
+.bars .bar { display: block; height: 100%; width: max(3px, calc(var(--w) * 100%)); background: #7a5a92; }
+.bars .hot .bar { background: var(--hot); }
+.bars .val { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bars + figcaption, .run + figcaption, .cols + figcaption { margin-top: 0.6rem; }
+
+/* one run, split by what the time went on */
+.run { margin: 2rem 0 0.6rem; }
+.run .track { display: flex; height: 2.25rem; }
+.run .seg { display: block; height: 100%; }
+.run .seg.rest { flex: 3375 1 0; background: #7a5a92; }
+.run .seg.write { flex: 105 1 0; min-width: 4px; background: var(--hot); }
+.run .keys { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.6rem; font-size: 1rem; }
+.run .keys span:last-child { text-align: right; }
+.run .keys b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.run .keys .w b { color: var(--hot); }
+
+/* merged pull requests a month, by period */
+.cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; margin: 2rem 0 0.6rem; padding: 0; list-style: none; }
+.cols li { display: flex; flex-direction: column; font-size: 0.9375rem; line-height: 1.3; }
+.cols .area { position: relative; height: 12rem; border-bottom: 1px solid var(--faint); }
+.cols .col { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--h) * 100%); background: #7a5a92; }
+.cols li:last-child .col { background: var(--hot); }
+.cols .num { position: absolute; left: 0; right: 0; bottom: calc(var(--h) * 100% + 0.3rem); text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+.cols .when { margin-top: 0.5rem; color: var(--ink); }
+.cols .tot { color: var(--dim); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .bars li { grid-template-columns: minmax(0, 1fr) auto; }
+  .bars .lab { grid-column: 1 / -1; }
+  .pl-controls .pl-pause { margin-left: 0; }
+  .cols { gap: 0.35rem; }
+  .cols li { font-size: 0.8125rem; }
+  .cols .area { height: 10rem; }
+}

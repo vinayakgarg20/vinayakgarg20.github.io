@@ -1,0 +1,57 @@
+/* Magic Annotator: one reading column, with the live slide near the top so a reader tries it before
+   reading about it. Colours and type come from style.css. */
+
+.ma { --col: 40rem; }
+.ma-top, .ma-part { padding: 0 var(--edge); }
+.ma-top { padding-top: clamp(6rem, 15svh, 9rem); }
+.ma-top > :not(figure), .ma-part > * { max-width: var(--col); }
+.ma-meta { margin: 0 0 1.25rem; color: var(--dim); font-size: 0.9375rem; }
+.ma h1 { margin: 0 0 1.5rem; max-width: 17em; font-size: clamp(2rem, 4.4vw, 4rem); line-height: 1.02; letter-spacing: -0.04em; }
+.ma p { margin: 0 0 1rem; font-size: 1.125rem; text-wrap: pretty; }
+.ma .ma-lede { font-size: clamp(1.2rem, 1.6vw, 1.45rem); line-height: 1.4; letter-spacing: -0.01em; }
+.ma-part { padding-top: clamp(3rem, 6vw, 5rem); }
+.ma h2 { margin: 0 0 1rem; font-size: clamp(1.5rem, 2.4vw, 2.2rem); line-height: 1.08; }
+.ma-small, .ma figcaption { color: var(--dim); }
+.ma .ma-small { font-size: 1rem; }
+
+/* the live slide: wider than the text column */
+.ma .viewer { margin: 2rem 0 0; max-width: 62rem; }
+.ma .viewer figcaption { padding: 0.75rem 1rem 1rem; font-size: 0.9375rem; }
+.ma .viewer figcaption p { margin: 0; font-size: inherit; }
+.ma .v-readout { color: var(--ink); min-height: 1.5em; font-variant-numeric: tabular-nums; }
+.ma .v-credit { margin-top: 0.5rem !important; max-width: 46rem; }
+
+/* your clicks on a 0–100% overlap line, against the median of the cells I tried */
+.ma-tally { margin: 0.75rem 0 0.25rem; }
+.ma-strip { position: relative; height: 1.25rem; margin: 0 0.3rem; border-bottom: 1px solid var(--faint); }
+.ma-strip .ma-ref { position: absolute; left: calc(var(--x) * 100%); bottom: 0; height: 100%; width: 0; border-left: 1px dashed var(--dim); }
+.ma-strip .ma-dot { position: absolute; left: calc(var(--x) * 100%); bottom: 0.25rem; width: 0.5rem; height: 0.5rem; margin-left: -0.25rem; border-radius: 50%; background: var(--hot); box-shadow: 0 0 0 2px var(--lift); }
+.ma .ma-axis { display: flex; justify-content: space-between; margin-top: 0.2rem; color: var(--dim); font-size: 0.8125rem; }
+.ma .ma-tally-text { margin-top: 0.35rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* two measured numbers, one bar each, on a linear scale */
+.ma-bars { margin: 1.75rem 0 2rem; }
+.ma-bars ul { margin: 0; padding: 0; list-style: none; }
+.ma-bars li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 6.5rem; align-items: center; gap: 0.75rem; margin: 0 0 0.6rem; }
+.ma-name { color: var(--dim); }
+.ma-bar { display: block; height: 10px; width: max(3px, calc(var(--v) * 100%)); background: #7a5a92; border-radius: 0 4px 4px 0; }
+.ma-bars li.hot .ma-bar { background: var(--hot); }
+.ma-val { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.ma-bars figcaption { margin-top: 0.5rem; font-size: 0.9375rem; }
+
+/* click to outline, as four steps that wrap on a phone */
+.ma-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; margin: 1.75rem 0 0.75rem; padding: 0; list-style: none; }
+.ma-flow li { position: relative; padding: 0.8rem 0.9rem; background: var(--lift); border: 1px solid var(--faint); }
+.ma-flow li.hot { border-color: var(--hot); }
+.ma-flow li b, .ma-flow li span { display: block; }
+.ma-flow li span { color: var(--dim); font-size: 0.9375rem; line-height: 1.35; }
+.ma-flow li + li::before { content: "→"; position: absolute; left: -1.25rem; top: 50%; transform: translateY(-50%); color: var(--dim); }
+
+.ma + .foot, .ma .next-case { padding-top: clamp(3.5rem, 7vw, 6rem); }
+
+@media (max-width: 760px) {
+  .ma-flow { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .ma-flow li + li::before { content: "↓"; left: 1rem; top: -1.25rem; line-height: 1.25rem; transform: none; }
+  .ma-bars li { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.75rem; }
+  .ma-bars .ma-bar { grid-column: 1 / -1; grid-row: 2; }
+}

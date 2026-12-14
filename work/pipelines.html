@@ -10,6 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="pipelines.css">
+<script src="../js/work/pipelines.js" defer></script>
 </head>
 <body>
 <header><a href="../">Vinayak Garg</a><a href="../#work">Work</a><a href="../#open-source">Open source</a><a href="../#contact">Contact</a></header>
@@ -18,86 +20,88 @@
 <section class="case-hero">
   <h1>Running AI on a slide that doesn't fit on the GPU</h1>
   <div class="meta">2025 – 2026 · Amaranth Medical Analytics · Python, Celery, RabbitMQ, Docker, Claude Code</div>
-  <p class="tldr">Multiplexed slides carry 19 or more images of the same tissue, and together they're larger than the machines that have to read them. I built a pipeline that streams them through the model in pieces, so finding every cell on a whole slide takes under an hour.</p>
-  <dl class="facts"><div><dt>of pixels in one slide</dt><dd>159 GiB</dd></div><div><dt>to find every cell on a whole slide</dt><dd>58 min</dd></div></dl>
+  <p class="tldr pl-lede">A multiplexed slide is the same piece of tissue imaged 19 or more times. The one I test on decodes to 159 GiB, and the cell-detection model only ever looks at a small window of it. I wrote the reader that feeds it the slide a few tiles at a time, and finding every cell on the whole slide takes 58 minutes.</p>
+
+  <figure class="pl-sketch">
+    <svg role="img" aria-label="A grid of tiles standing for one channel image, with a square window walking across it row by row. Depending on the mode, either the tiles under the window light up, or every tile in the image does."></svg>
+    <div class="pl-controls">
+      <button type="button" data-mode="stream" aria-pressed="true">Decode the tiles it needs</button>
+      <button type="button" data-mode="whole" aria-pressed="false">Decode the whole image each time</button>
+      <button type="button" class="pl-pause">Pause</button>
+    </div>
+    <p class="pl-readout"></p>
+    <figcaption>One channel image of the 19, cut into compressed tiles. The grid is made up and only keeps the slide's shape. Pink is what gets decoded for the window that's running now.</figcaption>
+  </figure>
 </section>
 
 <section class="cs">
-  <h2>Why it's hard</h2>
+  <h2>Nineteen full&#8209;size images, one after another</h2>
   <div class="body">
-  <p>One of our test slides is 78,417 × 57,360 pixels with 19 channels. That's 4.5 billion pixels, 19 times over, or 159 GiB once it's decoded. Every cell has to be found, outlined and measured in all the channels.</p>
-  <p>A model only ever looks at a small tile, but the file is laid out by channel, one full-size image after another. If you decode a full image whenever a tile is needed, the same pixels come through again and again, and on this slide that adds up to 12.4 TiB. Most of the run then goes on reading, not on the model.</p>
-  </div>
-</section>
-
-<section class="cs">
-  <h2>The idea: stream the slide, don't load it</h2>
-  <div class="body">
-  <ul>
-    <li><b>Stream tiles straight from the file.</b> The reader works out which compressed tiles a step needs and decodes only those. The file is read where it is, so nothing has to be downloaded first.</li>
-    <li><b>Write results the way they'll be read.</b> Cells go from the model's table directly into the <a href="zarr-parquet.html">Zarr and Parquet format</a> the viewer streams, so nothing has to be converted afterwards. That takes 105 seconds for a whole slide.</li>
-    <li><b>Measure every stage.</b> Each job reports where its time went, so the next thing to improve is never a guess.</li>
-  </ul>
+  <p>The test slide is 78,417 by 57,360 pixels, with 19 channels. That's 4.5 billion pixels, 19 times over. The file is 105 GiB compressed and 159 GiB once it's decoded, and every cell in it has to be found, outlined and measured in all 19 channels.</p>
+  <p>The model works on small windows. The file is laid out by channel, though, one full-size image after the next. If you decode a whole channel image each time a window needs a piece of it, the same pixels go through the decoder again and again. On this slide that adds up to 12.4 TiB, 80 times what's actually in the file, and most of the run goes on reading.</p>
   <figure>
-    <svg viewBox="0 0 720 210" role="img" aria-label="Diagram: the API puts a job on a RabbitMQ queue, a Celery GPU worker reads tiles with a streaming TIFF reader, runs the model, and writes a DataFrame straight to Zarr and Parquet in object storage, which the viewer reads.">
-      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f6e9f1"/></marker></defs>
-      <g font-family="Bricolage Grotesque, Helvetica, Arial, sans-serif" font-size="13" fill="#f6e9f1">
-        <rect x="20" y="60" width="90" height="56" fill="#281546" stroke="#f6e9f1"/><text x="65" y="93" text-anchor="middle" font-weight="600">API</text>
-        <rect x="130" y="60" width="100" height="56" fill="#281546" stroke="#f6e9f1"/><text x="180" y="84" text-anchor="middle" font-weight="600">RabbitMQ</text><text x="180" y="102" text-anchor="middle" fill="#a796b8">job queue</text>
-        <rect x="250" y="30" width="320" height="116" fill="#3b1a4d" stroke="#ff5c9d" stroke-width="1.5"/><text x="410" y="50" text-anchor="middle" font-weight="600">Celery GPU worker</text>
-        <rect x="262" y="64" width="92" height="64" fill="#281546" stroke="#f6e9f1"/><text x="308" y="88" text-anchor="middle">tiled TIFF</text><text x="308" y="106" text-anchor="middle">reader</text>
-        <rect x="364" y="64" width="92" height="64" fill="#281546" stroke="#f6e9f1"/><text x="410" y="100" text-anchor="middle">model</text>
-        <rect x="466" y="64" width="92" height="64" fill="#281546" stroke="#f6e9f1"/><text x="512" y="88" text-anchor="middle">DataFrame →</text><text x="512" y="106" text-anchor="middle">Zarr, Parquet</text>
-        <rect x="600" y="60" width="100" height="56" fill="#281546" stroke="#f6e9f1"/><text x="650" y="84" text-anchor="middle" font-weight="600">Storage</text><text x="650" y="102" text-anchor="middle" fill="#a796b8">→ viewer</text>
-        <path d="M110,88 L128,88" stroke="#f6e9f1" marker-end="url(#a)"/><path d="M230,88 L260,96" stroke="#f6e9f1" marker-end="url(#a)"/><path d="M354,96 L362,96" stroke="#f6e9f1" marker-end="url(#a)"/><path d="M456,96 L464,96" stroke="#f6e9f1" marker-end="url(#a)"/><path d="M570,88 L598,88" stroke="#f6e9f1" marker-end="url(#a)"/>
-        <text x="308" y="176" text-anchor="middle" fill="#ff5c9d">decodes only the tiles a step needs</text>
-        <text x="512" y="176" text-anchor="middle" fill="#ff5c9d">written in 105 s</text>
-      </g>
-    </svg>
-    <figcaption>Tiles stream in, and cells go out in the format the viewer reads.</figcaption>
+    <ol class="bars">
+      <li><span class="lab">The file on disk, compressed</span><span class="track"><span class="bar" style="--w:0.00827"></span></span><span class="val">105 GiB</span></li>
+      <li class="hot"><span class="lab">Every pixel decoded once</span><span class="track"><span class="bar" style="--w:0.0125"></span></span><span class="val">159 GiB</span></li>
+      <li><span class="lab">Whole channel images decoded per window</span><span class="track"><span class="bar" style="--w:1"></span></span><span class="val">12.4 TiB</span></li>
+    </ol>
+    <figcaption>Bytes decoded for one 19-channel slide, on a linear scale. The two top bars really are that small next to the third.</figcaption>
   </figure>
   </div>
 </section>
 
 <section class="cs">
-  <h2>From model to product</h2>
+  <h2>Reading only what the window touches</h2>
   <div class="body">
-  <p>The platform runs many models, for detection, grading and phenotyping. I built the Celery and RabbitMQ pipelines that run them on our own GPU workers, so a new model becomes a new job type instead of a new system. They can also work against a customer's own storage, with checks that keep the data there.</p>
+  <p>The file is already cut into small compressed tiles, so the reader I wrote works out which tiles the next window overlaps and decodes only those. That gets the slide down to the 159 GiB in the chart above. It reads the tiles straight from storage, so the slide never has to be downloaded first.</p>
+  <p>At the other end, cells go from the model's table directly into the <a href="zarr-parquet.html">Zarr and Parquet format</a> the viewer streams, so there's nothing to convert afterwards. Writing out every cell on the slide takes 105 seconds. Every job also logs how long each stage took, so I can see where the rest of the time goes.</p>
+  <figure>
+    <div class="run">
+      <div class="track"><span class="seg rest"></span><span class="seg write"></span></div>
+      <div class="keys"><span>Everything else: <b>about 56 min</b></span><span class="w">Writing them out: <b>105 s</b></span></div>
+    </div>
+    <figcaption>One whole-slide cell-detection run, 58 minutes end to end, drawn to scale.</figcaption>
+  </figure>
   </div>
 </section>
 
 <section class="cs">
-  <h2>How I know it's right</h2>
+  <h2>Same cells, column for column</h2>
   <div class="body">
-  <p>Going fast is no use if the answer moves. I compared all 396 columns of output against a run that reads whole images, and every one was identical.</p>
-  <table class="results">
-    <tr><th>Measured</th><th>Result</th></tr>
-    <tr><td>Whole-slide cell detection</td><td class="n">58 min, from 19 h 53 min when we started</td></tr>
-    <tr><td>Output columns that differ from a whole-image run</td><td class="n">0 of 396</td></tr>
-    <tr><td>Writing the results</td><td class="n">105 s</td></tr>
-    <tr><td>Grouping 1.26 million cells by phenotype, before the UMAP</td><td class="n">about 26 s</td></tr>
-  </table>
+  <p>A faster run is no use if the answer moves. I ran the same slide through the streaming reader and through a run that reads whole images, then compared the two outputs. There are 396 columns per cell, and all 396 came out identical.</p>
   </div>
 </section>
 
 <section class="cs">
-  <h2>How I work with AI agents</h2>
+  <h2>One queue for every model</h2>
   <div class="body">
-  <p>I write most of my code with Claude Code, and I don't hide that. I run several agents at once, each in its own git worktree on its own task. Nothing merges on an agent's word. Every change needs a test that fails without it and passes with it, and it has to clear the same CI gates as everyone else's. I review every diff myself before it goes up.</p>
-  <p>I wrote a guide to working this way, covering how much context to give an agent and how to write a test that would really catch a regression. The team uses it too.</p>
-  <table class="results">
-    <tr><th>Pull requests merged at work</th><th>Count</th></tr>
-    <tr><td>July 2024 to June 2026, 24 months</td><td class="n">284, about 12 a month</td></tr>
-    <tr><td>July to November 2026, 5 months</td><td class="n">343, about 69 a month</td></tr>
-    <tr><td>All time, across 16 repositories, as of 10 December 2026</td><td class="n">642</td></tr>
-  </table>
+  <p>Cell detection is one of many models on the platform. Others grade tissue or sort cells into phenotypes. I built the Celery and RabbitMQ pipelines that run them on our own GPU workers, so a new model becomes a new job type instead of a new system. The same workers can run against a customer's own storage, with checks that keep the data there.</p>
+  <p>On the phenotyping side, grouping 1.26 million cells takes about 26 seconds for everything up to the UMAP.</p>
   </div>
 </section>
 
 <section class="cs">
-  <h2>What I'd do next</h2>
+  <h2>Written with Claude Code, checked by me</h2>
   <div class="body">
-  <p>Reading and writing are now a small part of the run, so the next gain is in the model itself, like better batching across several GPUs.</p>
+  <p>I write most of my code with Claude Code. I usually have several agents going at once, each in its own git worktree on its own task. Nothing merges because an agent says it works. Each change needs a test that fails without it and passes with it, and it goes through the same CI gates as everyone else's. I read every diff myself before it goes up.</p>
+  <p>I also wrote a guide for the team on working this way: how much context to give an agent, and how to write a test that would really catch a regression.</p>
+  <figure>
+    <ol class="cols">
+      <li><span class="area"><span class="col" style="--h:0.107"></span><span class="num" style="--h:0.107">7</span></span><span class="when">Jul–Dec 2024</span><span class="tot">44 PRs</span></li>
+      <li><span class="area"><span class="col" style="--h:0.124"></span><span class="num" style="--h:0.124">9</span></span><span class="when">Jan–Jun 2025</span><span class="tot">51 PRs</span></li>
+      <li><span class="area"><span class="col" style="--h:0.165"></span><span class="num" style="--h:0.165">11</span></span><span class="when">Jul–Dec 2025</span><span class="tot">68 PRs</span></li>
+      <li><span class="area"><span class="col" style="--h:0.294"></span><span class="num" style="--h:0.294">20</span></span><span class="when">Jan–Jun 2026</span><span class="tot">121 PRs</span></li>
+      <li><span class="area"><span class="col" style="--h:1"></span><span class="num" style="--h:1">69</span></span><span class="when">Jul–mid Nov 2026</span><span class="tot">302 PRs</span></li>
+    </ol>
+    <figcaption>My merged pull requests at work, per month, averaged over each period. 642 in all across 16 repositories, as of 10 December 2026.</figcaption>
+  </figure>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>What's left is the model</h2>
+  <div class="body">
+  <p>Reading and writing are a small part of the run now, so the next gain is in the model itself, like better batching across several GPUs.</p>
   <p class="note">The code is private, so this page shows the design and the measured results instead of source. Every number comes from a merged pull request description, my benchmark notes or the GitHub API, and I'm happy to walk through any of them.</p>
   </div>
 </section>
@@ -105,6 +109,6 @@
 <div class="next-case"><a href="magic-annotator.html">← Magic Annotator</a><a href="../#open-source">Open source work →</a></div>
 </main>
 
-<footer class="foot"><p>Last updated 12 December 2026.</p></footer>
+<footer class="foot"><p>Last updated 14 December 2026.</p></footer>
 </body>
 </html>

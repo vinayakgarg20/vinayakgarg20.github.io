@@ -4,115 +4,28 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23ff5c9d%22/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A format for millions of outlines · Vinayak Garg</title>
-<meta name="description" content="A format that lets a browser stream millions of cell outlines, with shapes in Zarr and measurements in Parquet, and counts any region in milliseconds.">
+<title>Cell outlines in Zarr and Parquet · Vinayak Garg</title>
+<meta name="description" content="A format that lets a browser read millions of cell outlines a piece at a time, with shapes in Zarr and measurements in Parquet, and a grid that counts any circled region in milliseconds.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="zarr-parquet.css">
 </head>
 <body>
 <header><a href="../">Vinayak Garg</a><a href="../#work">Work</a><a href="../#open-source">Open source</a><a href="../#contact">Contact</a></header>
 
 <main>
 <section class="case-hero">
-  <h1>A format for millions of cell outlines</h1>
+  <h1>Cell outlines you can read a piece at a time</h1>
   <div class="meta">2026 · Amaranth Medical Analytics · Python, Zarr, Parquet, FastAPI, deck.gl</div>
-  <p class="tldr">Slide images can be streamed a piece at a time. The outlines that AI models draw on them mostly can't, because they're passed around as text. I designed a format where they can, and a way to count the cells in any region without looking at most of them.</p>
-  <dl class="facts"><div><dt>to read all 259,030 outlines in a layer</dt><dd>34.3 s</dd></div><div><dt>to count a hand-drawn region</dt><dd>34 ms</dd></div></dl>
+  <p class="tldr">A cell detector draws an outline around every nucleus on a slide, and there can be millions of them. The slide image has streamed in tiles for years, but the outlines usually travel as one big GeoJSON file. I designed a format that keeps the shapes in Zarr and the measurements in Parquet, so a viewer only reads the part it needs.</p>
 </section>
 
-<section class="cs">
-  <h2>Why it's hard</h2>
+<section class="cs zp-demo" aria-labelledby="race-h">
+  <h2 id="race-h">Try it first</h2>
   <div class="body">
-  <p>A cell detector outlines every nucleus on a slide, so one image can carry millions of shapes, and each shape comes with a class, scores and a measurement for every marker. Pathologists pan across all of it, filter it by class, and circle regions to get counts.</p>
-  <p>The image underneath has had good streaming formats for years. Outlines haven't caught up. They're often shared as GeoJSON, which is easy to read and works everywhere, but you can't open the middle of a text file. To draw one corner you read the lot, and every parsed shape then sits in the browser's memory.</p>
-  </div>
-</section>
-
-<section class="cs">
-  <h2>What I considered</h2>
-  <div class="body">
-  <p>I looked at PostGIS, GeoParquet and DuckDB, and chose Zarr for the shapes. Chunked arrays give you tiling, partial reads and progressive drawing almost for free, which is what a zoomable viewer needs.</p>
-  <p>Zarr alone wasn't enough. Every model writes different measurements, and some layers have very wide tables. Zarr is built around arrays, not questions, so filtering would have meant an index for every field. Parquet is built for exactly that, so I used both.</p>
-  </div>
-</section>
-
-<section class="cs">
-  <h2>The idea: split the shape from what's known about it</h2>
-  <div class="body">
-  <ul>
-    <li><b>Shapes in Zarr.</b> Polygons with holes are stored as ragged arrays, in the smallest integers that fit. They're ordered along a Morton curve, which keeps neighbours on the slide next to each other on disk, so one view is a few short reads.</li>
-    <li><b>Measurements in Parquet.</b> One row for each cell. A filter reads only the columns and row groups it needs, and comes back with row numbers in under 100 ms.</li>
-    <li><b>Joined only when needed.</b> The viewer asks Parquet which cells match, then fetches just those shapes from Zarr.</li>
-  </ul>
-  <figure>
-    <svg viewBox="0 0 720 320" role="img" aria-label="Diagram: a model job writes geometry to a Zarr store and metadata to a Parquet file. The viewer first filters in Parquet to get row ids, then fetches only the matching tiles from Zarr. Selections go to a stats endpoint with its own grid index.">
-      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f6e9f1"/></marker>
-      <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff5c9d"/></marker></defs>
-      <g font-family="Bricolage Grotesque, Helvetica, Arial, sans-serif" font-size="13" fill="#f6e9f1">
-        <rect x="20" y="130" width="130" height="60" fill="#3b1a4d" stroke="#f6e9f1"/>
-        <text x="85" y="156" text-anchor="middle" font-weight="600">Model job</text>
-        <text x="85" y="174" text-anchor="middle" fill="#a796b8">cells, regions</text>
-
-        <rect x="230" y="30" width="200" height="90" fill="#281546" stroke="#f6e9f1"/>
-        <text x="330" y="54" text-anchor="middle" font-weight="600">Zarr · geometry</text>
-        <text x="330" y="74" text-anchor="middle" fill="#a796b8">ragged polygons with holes</text>
-        <text x="330" y="92" text-anchor="middle" fill="#a796b8">int16 / int32 coordinates</text>
-        <text x="330" y="110" text-anchor="middle" fill="#a796b8">Morton tile pyramid</text>
-
-        <rect x="230" y="200" width="200" height="90" fill="#281546" stroke="#f6e9f1"/>
-        <text x="330" y="224" text-anchor="middle" font-weight="600">Parquet · metadata</text>
-        <text x="330" y="244" text-anchor="middle" fill="#a796b8">one row per annotation</text>
-        <text x="330" y="262" text-anchor="middle" fill="#a796b8">class, scores, markers</text>
-        <text x="330" y="280" text-anchor="middle" fill="#a796b8">predicate pushdown</text>
-
-        <path d="M150,148 L228,90" stroke="#f6e9f1" fill="none" marker-end="url(#a)"/>
-        <path d="M150,172 L228,230" stroke="#f6e9f1" fill="none" marker-end="url(#a)"/>
-
-        <rect x="540" y="115" width="160" height="80" fill="#281546" stroke="#ff5c9d" stroke-width="1.5"/>
-        <text x="620" y="142" text-anchor="middle" font-weight="600">Viewer</text>
-        <text x="620" y="162" text-anchor="middle" fill="#a796b8">deck.gl layers</text>
-        <text x="620" y="180" text-anchor="middle" fill="#a796b8">tiles in view only</text>
-
-        <path d="M538,180 L434,236" stroke="#ff5c9d" fill="none" marker-end="url(#b)"/>
-        <text x="486" y="264" text-anchor="middle" font-size="12" fill="#ff5c9d">1 filter → row ids</text>
-        <path d="M538,130 L434,80" stroke="#ff5c9d" fill="none" marker-end="url(#b)"/>
-        <text x="486" y="64" text-anchor="middle" font-size="12" fill="#ff5c9d">2 fetch those tiles</text>
-
-        <rect x="540" y="240" width="160" height="60" fill="#281546" stroke="#f6e9f1"/>
-        <text x="620" y="264" text-anchor="middle" font-weight="600">Stats endpoint</text>
-        <text x="620" y="284" text-anchor="middle" fill="#a796b8">256 px grid index</text>
-        <path d="M620,195 L620,238" stroke="#f6e9f1" fill="none" marker-end="url(#a)"/>
-        <text x="628" y="222" font-size="12" fill="#a796b8">selection</text>
-      </g>
-    </svg>
-    <figcaption>Each layer becomes two stores. The viewer filters in Parquet first, then fetches only the matching geometry from Zarr.</figcaption>
-  </figure>
-  </div>
-</section>
-
-<section class="cs" id="counting">
-  <h2>Counting without looking at every cell</h2>
-  <div class="body">
-  <p>When someone circles a region, the obvious way to count it is to test every cell against the line. That gets slower as the region grows, and the biggest regions are the ones people care about.</p>
-  <p>I count the slide ahead of time instead, in a grid of 256-pixel squares. Squares that fall fully inside the line are just added up. Only the cells in squares the line passes through are tested, against the exact shape. The work follows the length of the line, not the number of cells inside it.</p>
-  <p>A 200-point region on a slide of 152,025 cells takes 34 ms, and the whole image takes 8 ms. You can try the same method <a href="../#contact">at the end of the home page</a>.</p>
-  </div>
-</section>
-
-<section class="cs">
-  <h2>Reading Parquet in the browser</h2>
-  <div class="body">
-  <p>Some customers keep their data on their own storage, where our API can't reach it, so the browser has to ask the questions itself. DuckDB-WASM would have downloaded about 2.4 GB per image to do that. I used hyparquet, which reads only the byte ranges it needs. One query took 14.5 MB out of a 280 MB table in 24 small reads, and its answers matched the server on 80 of 80 checks.</p>
-  <p>Working that closely with hyparquet is how I ended up fixing bugs in it, which you can see under <a href="../#open-source">open source</a>.</p>
-  </div>
-</section>
-
-<section class="cs">
-  <h2>Race the formats</h2>
-  <div class="body">
-  <p>The same <span data-fact="rows">cells</span> of a public slide, stored five ways. Your browser reads each one with the cache off. Time stops when the data is ready to draw.</p>
+  <p class="intro">Here are the <span data-fact="rows">cells</span> of a public lung slide, stored five ways. Press the button and your browser reads each one with its cache off. Each column is a question a viewer asks all day. The clock stops when the data is ready to draw, and the smaller number under each time is what came over the network.</p>
   <div class="race" data-base="../data/formats">
     <div class="race-table" role="region" aria-label="Format race results" tabindex="0">
       <table>
@@ -122,46 +35,84 @@
     </div>
     <p class="race-run"><button type="button" data-race disabled>Run the race</button> <span class="race-note" aria-live="polite">It downloads up to <span data-fact="total">—</span>.</span></p>
   </div>
+  <p class="after">The view is a window over about a tenth of the slide. The single GeoJSON file can't answer even that without downloading and parsing the whole file. Cutting it into tiles helps with the view, but one measurement for every cell still means fetching every tile. The last row is the layout this page is about.</p>
+  <p class="source">Data: 10x Genomics Xenium preview data, FFPE human lung cancer, CC BY 4.0.</p>
   </div>
 </section>
 
 <section class="cs">
-  <h2>How I know it's right</h2>
+  <h2>Why one big file stops working</h2>
   <div class="body">
-  <p>A new format is only useful if nothing changes on the way in. I ran the reader over 242 production layers and compared every one. The output was identical, and reads were 14 times faster at the median and up to 95 times.</p>
-  <table class="results">
-    <tr><th>Measured</th><th>Result</th></tr>
-    <tr><td>Data fetched for one view</td><td class="n">under 1 MB</td></tr>
-    <tr><td>Reading all 259,030 outlines of one layer</td><td class="n">34.3 s</td></tr>
-    <tr><td>2,034,092 cells from cloud storage to Parquet</td><td class="n">about 9 s, 53 MB</td></tr>
-    <tr><td>223,264 nuclei counted into 11,798 regions</td><td class="n">2.2 s, then 310 ms once cached</td></tr>
-    <tr><td>Same nuclei against a brute-force count</td><td class="n">223,261 of 223,264 agree</td></tr>
-    <tr><td>Boundary areas against a pixel count</td><td class="n">within 0.006%</td></tr>
-  </table>
-  <p>Layers move over one at a time. A database row is pointed at the new files only after the upload has been checked, so a run that fails can simply be started again.</p>
+  <p>Every outline comes with a class, some scores and a value for each marker the model measured. Pathologists pan across all of it, colour it by a marker, filter it by class and circle regions to count what's inside.</p>
+  <p>A lot of the field passes these around as GeoJSON, and it's a fair default. It's readable and every tool opens it. But it's text, and you can't open the middle of a text file. To draw one corner of the slide you read the whole thing, and every shape you parsed then sits in the browser's memory. With millions of shapes on one slide, that's a lot to read and a lot to hold.</p>
   </div>
 </section>
 
 <section class="cs">
-  <h2>What didn't work out</h2>
+  <h2>Two stores per layer</h2>
   <div class="body">
-  <p>I expected the binary format to cut storage costs too. When I measured it, it didn't. The gains were in what moves over the network, what the browser holds in memory, and how fast an answer comes back.</p>
+  <p>Before settling I looked at PostGIS, GeoParquet and DuckDB. For the shapes I chose Zarr. Chunked arrays give you tiles and partial reads almost for free, and those are what a zoomable viewer leans on.</p>
+  <p>Zarr on its own wasn't enough, though. Every model writes different measurements, and some layers have very wide tables. Zarr is built around arrays, so filtering on a field would have meant building an index for each one. Parquet is made for that kind of question, so the measurements went there and the shapes stayed in Zarr.</p>
+  <p>On the Zarr side, polygons and their holes go into ragged arrays: one flat run of coordinates, and offsets that say where each ring starts. Coordinates use the smallest integer type that fits, int16 or int32. The cells are laid out as a tile pyramid ordered along a Morton curve, which keeps neighbours on the slide next to each other on disk, so one screen of the slide comes down in a few short reads. In the production viewer that's under 1 MB per view.</p>
+  <p>On the Parquet side there's one row per cell, with the class, scores and markers as columns. A filter reads only the columns and row groups it needs and comes back with row numbers in under 100 ms. The viewer then fetches the shapes for just those rows from Zarr.</p>
+  <p>Existing layers move over one at a time. A conversion job writes the new files and checks the upload, and only then points the layer's database row at them, so a run that fails can just be started again.</p>
+  </div>
+</section>
+
+<section class="cs" id="counting">
+  <h2>Counting a circled region without testing every cell</h2>
+  <div class="body">
+  <p>When someone circles a region, the obvious way to count it is to test every cell against the line. That gets slower as the region grows, and the big regions are usually the ones people care about.</p>
+  <p>So the server counts the slide ahead of time, into a grid of 256-pixel squares kept in a memory-mapped index. When a region comes in, squares that sit fully inside the line are just added up. Only the cells in squares the line passes through get tested against the exact shape. The cost follows the length of the line, and a bigger region mostly adds squares to sum.</p>
+  <figure class="bars">
+    <ol aria-label="Time to count a region on a slide of 152,025 cells">
+      <li><span class="label">Whole image</span><span class="track"><i class="fill" style="--v: 0.0067"></i></span><span class="val">8 ms</span></li>
+      <li class="hot"><span class="label">200-point region</span><span class="track"><i class="fill" style="--v: 0.0283"></i></span><span class="val">34 ms</span></li>
+      <li><span class="label">400-point region</span><span class="track"><i class="fill" style="--v: 0.1525"></i></span><span class="val">183 ms</span></li>
+      <li><span class="label">3,000-point region</span><span class="track"><i class="fill" style="--v: 1"></i></span><span class="val">about 1.2 s</span></li>
+    </ol>
+    <figcaption>Time to count a region on a slide of 152,025 cells. The whole image has no line to test against, so it's only a sum.</figcaption>
+  </figure>
+  <p>The same rules count regions inside regions. Putting 223,264 nuclei into 11,798 regions took 2.2 s the first time and 310 ms once cached. You can try the method yourself <a href="../#contact">at the end of the home page</a>, where it runs on your device.</p>
   </div>
 </section>
 
 <section class="cs">
-  <h2>What I'd do next</h2>
+  <h2>When the browser has to read Parquet itself</h2>
   <div class="body">
-  <p>Today the server reads Parquet with Python and the browser reads it with hyparquet, and keeping the two in agreement takes tests on both sides. I'd move both onto one shared set of test files written by several Parquet writers, which is the same matrix I now use for open-source bug hunting.</p>
+  <p>Some customers keep their data on their own storage, where our API can't reach it, so the browser has to answer the questions on its own. DuckDB-WASM would have downloaded about 2.4 GB per image to do that. I used hyparquet instead, which fetches only the byte ranges a query needs.</p>
+  <figure class="bars">
+    <ol aria-label="Bytes fetched by one browser query against a 280 MB Parquet table">
+      <li><span class="label">The table</span><span class="track"><i class="fill" style="--v: 1"></i></span><span class="val">280 MB</span></li>
+      <li class="hot"><span class="label">Fetched, in 24 reads</span><span class="track"><i class="fill" style="--v: 0.0518"></i></span><span class="val">14.5 MB</span></li>
+    </ol>
+    <figcaption>One query from the browser against a 280 MB table. Its answers matched the server's on 80 of 80 checks.</figcaption>
+  </figure>
+  <p>Working that closely with hyparquet is how I ended up fixing bugs in it, which you can see under <a href="../#open-source">open source</a>.</p>
+  </div>
+</section>
 
-  <p class="note">The code is private, so this page shows the design and the measured results instead of source. Every number comes from a merged pull request description or my benchmark notes, and I'm happy to walk through any of them.</p>
+<section class="cs">
+  <h2>Checking that nothing changed on the way in</h2>
+  <div class="body">
+  <p>A new format is only useful if the cells come out exactly as they went in. I ran the reader over 242 production layers and compared every one, and the output was identical for all of them. Reading all 259,030 outlines of one layer takes 34.3 s, and streaming 2,034,092 cells from cloud storage into Parquet took about 9 s and gave a 53 MB file.</p>
+  <p>I checked the grid counts against an independent brute-force count. 223,261 of the 223,264 nuclei landed in the same region both ways. Boundary areas came within 0.006% of a pixel count.</p>
+  <p>One thing didn't turn out the way I expected. I thought the binary format would cut storage costs too, and when I measured it, it didn't. What it saves is on the reading side: less data over the network for each view, and less for the browser to hold.</p>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>One test set for both readers</h2>
+  <div class="body">
+  <p>Today the server reads Parquet with Python and the browser reads it with hyparquet, and keeping the two in agreement takes tests on both sides. Next I'd move both onto one shared set of test files written by several different Parquet writers. It's the same matrix I now use to hunt bugs in open-source readers.</p>
+  <p class="note">The code is private, so this page shows the design and measured results instead of source. The numbers come from merged pull request descriptions and my benchmark notes, apart from the race, which your browser measures. I'm happy to walk through any of them.</p>
   </div>
 </section>
 
 <div class="next-case"><a href="../#work">← All work</a><a href="xenium-viewer.html">Next: the Xenium viewer →</a></div>
 </main>
 
-<footer class="foot"><p>Last updated 12 December 2026.</p></footer>
+<footer class="foot"><p>Last updated 14 December 2026.</p></footer>
 <script type="module" src="../js/case.js"></script>
 </body>
 </html>

@@ -5,37 +5,24 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23ff5c9d%22/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xenium in a browser tab · Vinayak Garg</title>
-<meta name="description" content="How a 10x Xenium slide with 254,480 cells and 142.7 million transcripts opens in a browser tab, on one fixed drawing budget.">
+<meta name="description" content="A 10x Xenium slide with 254,480 cells and 142.7 million transcripts, opened in a browser tab by giving every frame one fixed drawing budget. Try it, then see how it was checked.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="xenium-viewer.css">
 </head>
 <body>
 <header><a href="../">Vinayak Garg</a><a href="../#work">Work</a><a href="../#open-source">Open source</a><a href="../#contact">Contact</a></header>
 
 <main>
-<section class="case-hero">
+<section class="case-hero xv-hero">
   <h1>Opening 142 million molecules in a browser tab</h1>
   <div class="meta">Sep 2025 – Nov 2026 · Amaranth Medical Analytics · React, deck.gl, OpenSeadragon</div>
-  <p class="tldr">Spatial transcriptomics instruments now record more than a screen can show or a browser tab can hold. I built our Xenium viewer around one idea: give every frame a fixed drawing budget, and spend it where the person is looking. The largest slides we've had open on ordinary laptops.</p>
-  <dl class="facts"><div><dt>transcripts on one slide</dt><dd>142.7 million</dd></div><div><dt>for cells to settle after a zoom</dt><dd>under 1 s</dd></div></dl>
+  <p class="tldr">Xenium records where each RNA molecule sits in a slice of tissue. One of our slides had 254,480 cells and 142.7 million transcripts, and I wanted it to open from a link. Try the small version first. Press + a few times and watch the dots turn into outlines.</p>
 </section>
 
-<section class="cs">
-  <h2>Why it's hard</h2>
-  <div class="body">
-  <p>10x Xenium records where each transcript of every gene in its panel sits in a tissue section. One of our slides has 254,480 cells and 142.7 million transcripts, on top of a morphology image tens of thousands of pixels wide.</p>
-  <p>10x's own viewer is a desktop app. We wanted the same slide behind a link, with nothing to install. A browser tab is a tight place to do that. It has one main thread, a few gigabytes of memory at best, and 16 milliseconds to draw each frame.</p>
-  </div>
-</section>
-
-<section class="cs">
-  <h2>The idea: one drawing budget</h2>
-  <div class="body">
-  <p>The usual way to handle zoom is to switch layers on and off at fixed levels. That breaks on tissue, because density varies so much. A zoom level that's comfortable in fat is far too much in a lymph node.</p>
-  <p>So I budget by what's drawn instead. Every layer shares one limit on the number of vertices in a frame. Zoomed out, it's spent on a fair sample of the cells. Zoomed in, the same limit buys the exact outline of each one. Frame time stays flat whatever the tissue looks like. At 0.4x zoom the viewer draws 31,208 cells, and while panning it refines 94% of the cells in view.</p>
-  <p>Change the budget here, then zoom.</p>
+<section class="cs xv-demo" aria-label="Live demo">
   <figure class="viewer" data-base="../data/slide" data-cells="../data/formats" data-mode="budget" data-view="0.05,0.05,0.9,0.9">
     <div class="v-canvas">
       <canvas class="slide" aria-hidden="true"></canvas>
@@ -49,79 +36,93 @@
     <figcaption>
       <label class="budget">Cells drawn per frame, about <input type="range" min="500" max="40000" step="500" value="3000"> <output>3,000</output></label>
       <p class="v-readout" aria-live="polite"></p>
-      <p class="v-credit">Zoomed out the viewer draws a fair sample of the cells, zoomed in every outline, and it stays at about the limit either way. Slide: 10x Xenium lung preview data, CC BY 4.0.</p>
+      <p class="v-credit">Zoom with + and −, or pinch on a trackpad. With a mouse, drag to move. Slide: a crop of 10x Genomics' Xenium human lung cancer preview data, CC BY 4.0.</p>
     </figcaption>
   </figure>
+
+  <div class="xv-live" data-live hidden>
+    <p class="xv-live-intro">Each dot is a frame your browser just drew.</p>
+    <figure>
+      <svg data-chart="drawn" role="img" aria-label="Cells drawn against cells in view, one dot per frame drawn in this tab."></svg>
+      <figcaption>Cells drawn, against cells in view. The dashed line is every cell in view, the solid one the limit you set. Dots below both are frames drawn while tiles were still arriving, and grey dots are from an earlier limit.</figcaption>
+    </figure>
+    <figure>
+      <svg data-chart="ms" role="img" aria-label="Time to draw the cells in milliseconds, against cells in view, one dot per frame drawn in this tab."></svg>
+      <figcaption>Time to draw the cells, in ms. The line is one frame at 60 Hz, 16.7 ms.</figcaption>
+    </figure>
+    <p class="xv-live-sum" aria-live="polite"></p>
   </div>
 </section>
 
 <section class="cs">
-  <h2>What else it took</h2>
+  <h2>A tab gets 16 milliseconds a frame</h2>
   <div class="body">
-  <ul>
-    <li><b>Binary data all the way.</b> Cells and transcripts travel as typed arrays, so the browser has no text to parse or keep in memory.</li>
-    <li><b>Pixels handed over, not copied.</b> OpenSeadragon gets the canvas that was already decoded. Time in the tile source came down from 660 ms to 50 ms.</li>
-    <li><b>Nothing on the main thread while you pan.</b> Work is split until no single piece holds up a frame. A pan now causes no long tasks at all.</li>
-    <li><b>Still when you are.</b> If nobody touches the viewer it does almost nothing: 3 React commits in 8 seconds and 0.8% of the CPU in our test build. That leaves the laptop free for everything else.</li>
-  </ul>
-  <figure>
-    <svg viewBox="0 0 720 260" role="img" aria-label="Diagram of the viewer's frame pipeline, from data load through tile decode, React state and deck.gl layers to the GPU, with the six fixes marked on the stage where each one landed.">
-      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f6e9f1"/></marker></defs>
-      <g font-family="Bricolage Grotesque, Helvetica, Arial, sans-serif" font-size="13" fill="#f6e9f1">
-        <rect x="20" y="40" width="120" height="56" fill="#281546" stroke="#f6e9f1"/><text x="80" y="64" text-anchor="middle" font-weight="600">Data</text><text x="80" y="82" text-anchor="middle" fill="#a796b8">cells, transcripts</text>
-        <rect x="160" y="40" width="120" height="56" fill="#281546" stroke="#f6e9f1"/><text x="220" y="64" text-anchor="middle" font-weight="600">Tiles</text><text x="220" y="82" text-anchor="middle" fill="#a796b8">OpenSeadragon</text>
-        <rect x="300" y="40" width="120" height="56" fill="#281546" stroke="#f6e9f1"/><text x="360" y="64" text-anchor="middle" font-weight="600">React state</text><text x="360" y="82" text-anchor="middle" fill="#a796b8">panels, layers</text>
-        <rect x="440" y="40" width="120" height="56" fill="#281546" stroke="#f6e9f1"/><text x="500" y="64" text-anchor="middle" font-weight="600">deck.gl</text><text x="500" y="82" text-anchor="middle" fill="#a796b8">cell layers</text>
-        <rect x="580" y="40" width="120" height="56" fill="#281546" stroke="#f6e9f1"/><text x="640" y="64" text-anchor="middle" font-weight="600">GPU</text><text x="640" y="82" text-anchor="middle" fill="#a796b8">frame</text>
-        <path d="M140,68 L158,68" stroke="#f6e9f1" marker-end="url(#a)"/><path d="M280,68 L298,68" stroke="#f6e9f1" marker-end="url(#a)"/><path d="M420,68 L438,68" stroke="#f6e9f1" marker-end="url(#a)"/><path d="M560,68 L578,68" stroke="#f6e9f1" marker-end="url(#a)"/>
-        <g fill="#ff5c9d">
-          <path d="M80,100 L80,128" stroke="#ff5c9d"/><text x="80" y="146" text-anchor="middle">binary arrays</text>
-          <path d="M220,100 L220,128" stroke="#ff5c9d"/><text x="220" y="146" text-anchor="middle">decoded canvas</text><text x="220" y="164" text-anchor="middle">50 ms a view</text><text x="220" y="186" text-anchor="middle">long tasks per pan</text><text x="220" y="204" text-anchor="middle">none</text>
-          <path d="M360,100 L360,128" stroke="#ff5c9d"/><text x="360" y="146" text-anchor="middle">still when idle</text><text x="360" y="164" text-anchor="middle">3 commits in 8 s</text><text x="360" y="186" text-anchor="middle">whole slide in reach</text><text x="360" y="204" text-anchor="middle">254,480 cells</text>
-          <path d="M500,100 L500,128" stroke="#ff5c9d"/><text x="500" y="146" text-anchor="middle">one drawing budget</text><text x="500" y="164" text-anchor="middle">31,208 cells at 0.4x</text>
-        </g>
-      </g>
-    </svg>
-    <figcaption>Where each idea sits, from the file to the frame.</figcaption>
+  <p>The demo above is a crop of 37,302 cells. A whole Xenium slide is a different size. On top of a morphology image tens of thousands of pixels wide, ours had 254,480 cell outlines and a point for every one of 142.7 million transcripts.</p>
+  <p>10x's own viewer for this is a desktop app. We wanted the same slide behind a link, with nothing to install, and a browser tab is a tight place for that. Its JavaScript runs on one main thread, and to feel smooth each frame has to be done in about 16 ms. Memory is a few gigabytes at best.</p>
+  <p>A 4K screen has about 8 million pixels, so most of those molecules could never get a pixel to themselves anyway. The real question is which ones to draw.</p>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>Zoom levels guess wrong on tissue</h2>
+  <div class="body">
+  <p>The usual answer is to switch detail at fixed zoom levels, say a sample of points when you're far out and outlines once you're close. That breaks on tissue, because density varies so much. A zoom level that's comfortable in fat is far too much in a lymph node. Levels that are safe for the densest part of the slide leave everything else thinner than it needs to be.</p>
+  <p>I measured both ways on one of our slides.</p>
+  <figure class="xv-bars">
+    <h3>Cells drawn at 0.4x zoom</h3>
+    <ol>
+      <li><span class="label">Detail picked by zoom level</span><span class="track"><span class="fill" style="--v: 0.25"></span></span><span class="val">7,802</span></li>
+      <li class="hot"><span class="label">Detail picked by the budget</span><span class="track"><span class="fill" style="--v: 1"></span></span><span class="val">31,208</span></li>
+    </ol>
+    <figcaption>One of our slides, both measured live in the same window. Four times as many cells.</figcaption>
   </figure>
   </div>
 </section>
 
 <section class="cs">
-  <h2>How I know it works</h2>
+  <h2>Counting what's drawn</h2>
   <div class="body">
-  <p>It's easy to fool yourself about speed. I built a small harness that drives the viewer through the same pans and zooms every time and records commits, long tasks, CPU and heap. Then I ruled causes in or out one at a time.</p>
-  <table class="results">
-    <tr><th>Measured</th><th>Result</th></tr>
-    <tr><td>Cells settle after a zoom</td><td class="n">0.3–1 s, from 14.8–42 s at first</td></tr>
-    <tr><td>Peak heap in the test build</td><td class="n">0.34–0.67 GB, from 1.3 GB</td></tr>
-    <tr><td>Idle CPU in the test build</td><td class="n">0.8%</td></tr>
-    <tr><td>Long tasks in a pan</td><td class="n">0</td></tr>
-    <tr><td>Cells in reach on one slide</td><td class="n">all 254,480</td></tr>
-  </table>
+  <p>So I stopped asking how far in you are and started counting what's on screen. Every layer shares one limit on the number of vertices in a frame. Zoomed out, the limit is spent on a fair sample of the cells. Zoomed in, the same limit buys the exact outline of each one. The work per frame stays about the same whatever the tissue looks like, which is the flat stretch in the first chart above.</p>
+  <p>The demo is a small version of the same thing that counts cells instead of vertices. Its cells are stored in 512 px tiles, shuffled within each tile, so the first part of any tile is a fair sample of the whole tile. Drawing takes as many from each tile as the limit allows. Once a cell is about 5 px wide on screen, it draws outlines instead of dots.</p>
+  <p>In the real viewer, panning needed its own rule. While you pan, it keeps refining what's in view instead of holding the level it started with. In a simulation over real tile indexes, that drew 94% of the cells in view, against 37% for holding one level.</p>
   </div>
 </section>
 
 <section class="cs">
-  <h2>What that made possible</h2>
+  <h2>Keeping the rest of the frame free</h2>
   <div class="body">
-  <p>With room to spare, the viewer could do more. You can switch to a density map, where any gene is counted on a 10 µm grid. It matches the raw counts exactly across 142,664,090 transcripts, and building it for existing slides wrote 38 million rows in 48 seconds.</p>
-  <p>With the ML team I also added registration, which lines up the usual pink H&amp;E stain with the fluorescence image so both can be read together. Our production run matched theirs to 0.00 px at 20,000 points in the tissue.</p>
+  <p>A budget for drawing doesn't help if something else eats the frame. Cells and transcripts arrive as typed arrays, which leaves the browser no text to parse or keep around. For the image, OpenSeadragon gets the canvas that was already decoded instead of a copy, and the tile source takes about 50 ms a view. Anything heavy is split into small pieces, so a pan causes no long tasks.</p>
+  <p>When nobody is touching it, the viewer mostly sleeps. In an A/B test on our dev build it made 3 React commits in 8 seconds and used 0.8% of the CPU, and the heap peaked between 0.34 and 0.67 GB. That leaves the laptop free for whatever else the person has open.</p>
   </div>
 </section>
 
 <section class="cs">
-  <h2>What I'd do next</h2>
+  <h2>Running the same pans every time</h2>
   <div class="body">
-  <p>What's left is network latency, not drawing. I'd fetch chunks in parallel and cache the signed URLs they wait for.</p>
-  <p class="note">The code is private, so this page shows the design and the measured results instead of source. Every number comes from a merged pull request description or my benchmark notes, and I'm happy to walk through any of them.</p>
+  <p>It's easy to fool yourself about speed, so I built a small harness that drives the viewer through the same pans and zooms on every run and records commits, long tasks, CPU and heap. Then I ruled causes in or out one at a time.</p>
+  <dl class="facts xv-facts">
+    <div><dt>for cells to settle after a zoom</dt><dd>0.3–1 s</dd></div>
+    <div><dt>long tasks in a pan</dt><dd>0</dd></div>
+  </dl>
+  <p>The two charts at the top are the same kind of check, run on your own machine.</p>
+  </div>
+</section>
+
+<section class="cs">
+  <h2>What fit in the frames left over</h2>
+  <div class="body">
+  <p>With room to spare, I added a density map, where any gene is counted on a 10 µm grid. It matches the raw counts exactly across 142,664,090 transcripts, and filling it in for slides we already had wrote 38 million rows in 48 seconds.</p>
+  <p>With the ML team I also added registration, which lines up the pink H&amp;E stain with the fluorescence image so both can be read together. Our production run matched theirs to 0.00 px at 20,000 points in the tissue.</p>
+  <p>What's left is network latency. Next I'd fetch chunks in parallel and cache the signed URLs they wait for.</p>
+  <p class="note">The code is private, so this page shows the design and the measured results instead of source. Every number comes from a merged pull request description or my benchmark notes, except the demo's own numbers, which your browser measures as you use it. I'm happy to walk through any of them.</p>
   </div>
 </section>
 
 <div class="next-case"><a href="zarr-parquet.html">← A format for outlines</a><a href="magic-annotator.html">Next: Magic Annotator →</a></div>
 </main>
 
-<footer class="foot"><p>Last updated 12 December 2026.</p></footer>
+<footer class="foot"><p>Last updated 14 December 2026.</p></footer>
 <script type="module" src="../js/case.js"></script>
+<script type="module" src="../js/work/xenium-viewer.js"></script>
 </body>
 </html>
