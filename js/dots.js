@@ -230,14 +230,18 @@ export async function openDots(canvas, base, { small }) {
     },
     // each dot's day on the board: fraction across and down, and whether it's shown
     setDays(data) { gl.bindBuffer(gl.ARRAY_BUFFER, days); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); },
-    draw({ from, to, t, fade, folding, play = 0, live = 0, lit = [4, 1, 2, 2], thin = 0 }) {
+    // one arrangement, or a few drawn over each other while a glide fades one work's picture into the next
+    draw(...scenes) {
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      if (fade <= 0) return;
-      gl.uniform1i(u.ka, KIND[from.kind]); gl.uniform1i(u.kb, KIND[to.kind]);
-      gl.uniform4fv(u.boxA, from.box); gl.uniform4fv(u.boxB, to.box);
-      gl.uniform1f(u.t, t); gl.uniform1f(u.folding, folding ? 1 : 0); gl.uniform1f(u.nA, from.n || 1); gl.uniform1f(u.nB, to.n || 1); gl.uniform1f(u.fade, fade);
-      gl.uniform1f(u.play, play); gl.uniform1f(u.live, live); gl.uniform4fv(u.lit, lit); gl.uniform1f(u.thin, thin);
-      gl.drawArrays(gl.POINTS, 0, N);
+      for (const s of scenes) if (s.fade > 0) one(s);
     },
   };
+
+  function one({ from, to, t, fade, folding, play = 0, live = 0, lit = [4, 1, 2, 2], thin = 0 }) {
+    gl.uniform1i(u.ka, KIND[from.kind]); gl.uniform1i(u.kb, KIND[to.kind]);
+    gl.uniform4fv(u.boxA, from.box); gl.uniform4fv(u.boxB, to.box);
+    gl.uniform1f(u.t, t); gl.uniform1f(u.folding, folding ? 1 : 0); gl.uniform1f(u.nA, from.n || 1); gl.uniform1f(u.nB, to.n || 1); gl.uniform1f(u.fade, fade);
+    gl.uniform1f(u.play, play); gl.uniform1f(u.live, live); gl.uniform4fv(u.lit, lit); gl.uniform1f(u.thin, thin);
+    gl.drawArrays(gl.POINTS, 0, N);
+  }
 }

@@ -1,6 +1,7 @@
 // Ties the dots to the page: which two arrangements the scroll offset sits between, and the line of
 // each headline that changes with them.
 import { openDots } from "./dots.js";
+import { settle } from "./settle.js";
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -12,6 +13,7 @@ const ease = (v) => v * v * (3 - 2 * v);
 const HALF = [5, 5.5, 5.5, 5, 4];
 const REST = 650;                                    // ms without scrolling before a loop starts
 const MOVE = 0.15;                                   // the share of a half spent moving between the two pictures
+const FOLD = 0.16;                                   // the share of a work's pinned stretch before its picture starts to fold
 // the view's path over the tiles while "storing" plays: column and row of its top left tile
 const PATH = [[4, 1], [6, 2], [6, 0], [3, 0], [1, 1], [2, 2], [4, 1]];
 const HOME = [4, 1, 2, 2];
@@ -51,6 +53,7 @@ export async function mountStory({ canvas, base, hero, works, board }) {
   if (!dots) return null;
   let frame = 0, opened = still ? 1 : 0;
   let live = 0, aim = 0, on = -1, t0 = 0, last = 0, quiet = 0;   // the loop: strength, where it's heading, which work
+  let cross = null, ghost = null;                     // the glide fading between two works, and one the reader stopped
   for (const el of document.querySelectorAll("[data-dots]")) el.textContent = dots.N.toLocaleString("en-GB");
   const stops = works.map((el) => ({
     el, stage: el.querySelector(".stage"), n: Number(el.dataset.n), many: el.dataset.many, one: el.dataset.one,
@@ -64,23 +67,52 @@ export async function mountStory({ canvas, base, hero, works, board }) {
   const at = (s, kind) => ({ kind, n: s.n, box: kind === "tissue" || kind === "slide" ? wide(tissue(s.stage)) : box(s.stage) });
 
   // how far through a work the page is: 0 as its copies are complete, 1 when they've become one
-  const through = (s) => { const b = s.el.getBoundingClientRect(), room = b.height - innerHeight; return clamp((-b.top / room - 0.16) / 0.58); };
+  const through = (s) => { const b = s.el.getBoundingClientRect(), room = b.height - innerHeight; return clamp((-b.top / room - FOLD) / 0.58); };
   // how far the next section has come up the screen
   const arriving = (el) => clamp((innerHeight * 0.96 - el.getBoundingClientRect().top) / (innerHeight * 0.96));
 
-  function scene() {
-    const last = stops.length - 1;
+  // where the scroll sits: which stretch of the page, which work, and how far through it
+  function where() {
     const b = arriving(board.el);
-    if (b > 0) return { from: at(stops[last], stops[last].one), to: { kind: "days", box: box(board.anchor()) }, t: clamp(b * 1.25), fade: 1 - clamp((b - 0.86) / 0.12), i: last, k: 1, board: clamp((b - 0.8) / 0.16) };
-    for (let i = last; i >= 0; i--) {
-      const s = stops[i], a = arriving(s.el);
+    if (b > 0) return { kind: "board", i: stops.length - 1, v: b };
+    for (let i = stops.length - 1; i >= 0; i--) {
+      const a = arriving(stops[i].el);
       if (a <= 0) continue;
-      if (a < 1) return { from: i ? at(stops[i - 1], stops[i - 1].one) : { kind: "tissue", box: tissue(hero) }, to: at(s, s.many), t: a, fade: 1, i, k: 0, board: 0 };
-      const k = through(s);
-      return { from: at(s, s.many), to: at(s, s.one), folding: true, t: k, fade: 1, i, k, board: 0 };
+      return a < 1 ? { kind: "arrive", i, v: a } : { kind: "fold", i, v: through(stops[i]) };
     }
+    return { kind: "hero", i: -1, v: 0 };
+  }
+
+  // the picture for a place on the page, drawn where its section is on screen now
+  function picture({ kind, i, v }) {
+    const last = stops.length - 1, s = stops[i];
+    if (kind === "board") return { from: at(stops[last], stops[last].one), to: { kind: "days", box: box(board.anchor()) }, t: clamp(v * 1.25), fade: 1 - clamp((v - 0.86) / 0.12), i: last, k: 1, board: clamp((v - 0.8) / 0.16) };
+    if (kind === "arrive") return { from: i ? at(stops[i - 1], stops[i - 1].one) : { kind: "tissue", box: tissue(hero) }, to: at(s, s.many), t: v, fade: 1, i, k: 0, board: 0 };
+    if (kind === "fold") return { from: at(s, s.many), to: at(s, s.one), folding: true, t: v, fade: 1, i, k: v, board: 0 };
     const h = tissue(hero);
     return { from: { kind: "tissue", box: h }, to: { kind: "tissue", box: h }, t: 0, fade: opened, i: -1, k: 0, board: 0 };
+  }
+  const scene = () => picture(where());
+
+  // A glide from one work to another fades the picture it left into the next work's first picture, each
+  // staying with its own section, rather than flying every dot through the fold and across. u is how far
+  // the glide has come; the first picture is gone before the second appears, so the two never muddle.
+  function pair(c, u, leave = picture(c.leave)) {
+    const next = picture({ kind: "fold", i: c.i, v: 0 });
+    leave.fade *= 1 - ease(clamp(u / 0.45)); next.fade *= ease(clamp((u - 0.5) / 0.5));
+    return [leave, next];
+  }
+  // starts and ends with each glide; a glide the reader stops fades out over a moment instead of vanishing
+  function crossing(i, y0, y1) {
+    const p = where();
+    cross = p.kind === "fold" && p.i === i ? null : { leave: p, i, y0, y1, u: 0 };   // a nudge within one work just scrolls
+    wake();
+  }
+  function crossed(arrived) {
+    if (cross && !arrived) ghost = { ...cross, at: performance.now() };
+    cross = null;
+    if (arrived) rest();
+    wake();
   }
 
   function say(s, k) {
@@ -106,7 +138,7 @@ export async function mountStory({ canvas, base, hero, works, board }) {
   function draw(now = performance.now()) {
     frame = 0;
     const dt = Math.min(0.1, last ? (now - last) / 1000 : 0); last = now;
-    const s = scene();
+    const s = cross ? picture(cross.leave) : scene();
     if (on !== s.i || !s.folding) { aim = 0; live = 0; on = -1; }   // moved on: the loop stops at once
     live = aim ? Math.min(1, live + dt / 0.5) : Math.max(0, live - dt / 0.25);
     let mine = false, edges = 0;
@@ -125,10 +157,18 @@ export async function mountStory({ canvas, base, hero, works, board }) {
       edges = L * clamp(Math.min((hp - MOVE) / 0.05, (1 - hp) / 0.05));   // the caption waits until the picture has arrived
     }
     if (still) s.t = s.t < 0.5 ? 0 : 1;
-    dots.draw(s);
-    stops.forEach((w, i) => { say(w, i < s.i ? 1 : i > s.i ? 0 : s.k); show(w, mine, i === on ? edges : 0); });
-    board.el.style.setProperty("--board", still ? 1 : s.board);
-    if (live > 0 || aim) wake();
+    let shown = s, more = [];
+    if (cross) {
+      cross.u = clamp((scrollY - cross.y0) / (cross.y1 - cross.y0));
+      more = pair(cross, cross.u, s).slice(1);
+      if (cross.u >= 0.5) shown = more[0];             // the headlines follow whichever picture is showing
+    }
+    const g = ghost ? 1 - clamp((now - ghost.at) / 300) : 0;
+    if (g > 0) { more.push(...pair(ghost, ghost.u).map((p) => ({ ...p, fade: p.fade * g }))); s.fade *= 1 - g; } else ghost = null;
+    dots.draw(s, ...more);
+    stops.forEach((w, i) => { say(w, i < shown.i ? 1 : i > shown.i ? 0 : shown.k); show(w, mine, i === on ? edges : 0); });
+    board.el.style.setProperty("--board", still ? 1 : (cross ? scene() : s).board);
+    if (live > 0 || aim || ghost) wake();
   }
   const wake = () => { if (!frame) frame = requestAnimationFrame(draw); };
 
@@ -136,13 +176,17 @@ export async function mountStory({ canvas, base, hero, works, board }) {
   function rest() {
     const s = scene();
     if (still || !s.folding || s.i < 0) return;
-    if (on !== s.i || live === 0) { on = s.i; t0 = performance.now(); }
+    // a loop starting on the picture it opens with skips the move to it
+    if (on !== s.i || live === 0) { on = s.i; t0 = performance.now() - (s.t < 0.01 ? MOVE * HALF[on] * 1000 : 0); }
     aim = 1; last = 0; wake();
   }
   const moved = () => { aim = 0; clearTimeout(quiet); quiet = setTimeout(rest, REST); wake(); };
 
   const size = () => { stops.forEach((w) => { w.counts = null; w.said = ""; }); dots.size(); board.place?.(dots); wake(); };
   addEventListener("scroll", moved, { passive: true });
+  // stopping between works glides to one, landing before its fold so the demo opens on the picture shown;
+  // the glide was already a pause, so the loop starts as it lands
+  if (!still) settle(works, { at: FOLD / 2, start: crossing, end: crossed });
   quiet = setTimeout(rest, REST);
   new ResizeObserver(size).observe(canvas);
   board.ready.then(() => { board.place(dots); wake(); }, () => {});
