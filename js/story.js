@@ -122,7 +122,7 @@ export async function mountStory({ canvas, base, hero, works, board }) {
       }
       s.t += (t - s.t) * L; s.k += (t - s.k) * L;
       Object.assign(s, { play, live: L, thin: thin * L, lit: on === 1 && mine ? walk(play) : HOME });
-      edges = L * Math.min(1, hp / 0.05, (1 - hp) / 0.05);
+      edges = L * clamp(Math.min((hp - MOVE) / 0.05, (1 - hp) / 0.05));   // the caption waits until the picture has arrived
     }
     if (still) s.t = s.t < 0.5 ? 0 : 1;
     dots.draw(s);
