@@ -49,6 +49,16 @@
     "https://github.com/openseadragon/openseadragon/pull/3044": "The zoom limits could only be set when the viewer was created. Two new methods change them while it's open.",
     "https://github.com/geoarrow/geoarrow-c/pull/206": "PostGIS-style shapes carry the ID of their coordinate system, and callers had to parse the header themselves to get it. A new function returns it.",
     "https://github.com/apache/sedona-db/pull/1716": "Cutting a line at a single point gave NULL when that point was one of the line's own inner vertices. It returns the point now.",
-    "https://github.com/InsightSoftwareConsortium/ITK-Wasm/pull/1634": "Saving one slice of a larger volume wrote the pixels from the start of the volume instead, with no error. Mesh cell values were also filled from the point values."
+    "https://github.com/InsightSoftwareConsortium/ITK-Wasm/pull/1634": "Saving one slice of a larger volume wrote the pixels from the start of the volume instead, with no error. Mesh cell values were also filled from the point values.",
+    "https://github.com/visgl/luma.gl/pull/4408": "Compressed textures, common in glTF models, rendered black on WebGL once mipmaps were turned on. They draw now.",
+    "https://github.com/visgl/loaders.gl/pull/4850": "On the 4.5 release, a Draco-compressed glTF mesh with feature IDs failed to load, or got the wrong bytes as its IDs. This brings the fix over from master.",
+    "https://github.com/zarrs/zarrs-python/pull/219": "Reading shards kept Python's global lock while the index reads ran, so other Python threads stalled. It's released now.",
+    "https://github.com/uwdata/mosaic/pull/1490": "Leaving a plot and coming back to the same point left the hover selection empty until you moved to another point.",
+    "https://github.com/scverse/spatialdata/pull/1373": "Rasterizing a label image by a cell-type column failed, and so did labels the table didn't list. Both work now.",
+    "https://github.com/lancedb/lancedb/pull/6563": "Filtering a timestamp column by a time with a timezone returned the wrong rows, with no error, when the column wasn't in UTC.",
+    "https://github.com/hyparam/icebird/pull/86": "Timestamps before 1970 went into the wrong Iceberg partition bucket, so reads could skip rows other writers had put there.",
+    "https://github.com/fsspec/s3fs/pull/1131": "After listing file versions, files that were there came back as missing until the cache was cleared.",
+    "https://github.com/fsspec/gcsfs/pull/1290": "Changing a file's metadata after listing its folder kept returning the old values.",
+    "https://github.com/developmentseed/async-geotiff/pull/194": "Masking a float image whose nodata value is NaN masked nothing, so statistics came back as NaN."
   }
 }
