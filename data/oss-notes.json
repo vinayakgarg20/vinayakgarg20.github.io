@@ -40,6 +40,15 @@
     "https://github.com/ImagingDataCommons/highdicom/pull/551": "A measurement whose values were all NaN was written as an empty attribute, and reading the file back raised a TypeError. Writing one is refused now, and old files read as NaN.",
     "https://github.com/bioio-devs/bioio-ome-tiff/pull/62": "time_interval was always None for OME-TIFF, even when the file records its time step, so the time scale was missing too.",
     "https://github.com/genome-spy/genome-spy/pull/818": "A fresh install pulled a hyparquet whose internal calls had changed, and Parquet reads that go through rows failed. This moves to that version and its new arguments.",
-    "https://github.com/rordenlab/dcm2niix/pull/1080": "Converting to MGH or NRRD dropped any intensity scaling that couldn't be folded into whole numbers, so the voxel values were wrong. Every series in its Philips test set hit it."
+    "https://github.com/rordenlab/dcm2niix/pull/1080": "Converting to MGH or NRRD dropped any intensity scaling that couldn't be folded into whole numbers, so the voxel values were wrong. Every series in its Philips test set hit it.",
+    "https://github.com/protomaps/PMTiles/pull/699": "When identical tiles ran on from one zoom level into the next, the Python writer recorded too low a max zoom, so the JavaScript reader returned nothing for the levels above it.",
+    "https://github.com/ClawBio/ClawBio/pull/1257": "Its cell-detection skill couldn't open OME-Zarr images. It reads them now, and loads a smaller level of a whole-slide pyramid instead of the full image.",
+    "https://github.com/ome-zarr-py/ome-zarr-py/pull/751": "Writing labels with their own colours still scanned the whole label array to make default ones, then threw them away. That scan is skipped now.",
+    "https://github.com/apache/arrow-nanoarrow/pull/1085": "Building an array from several buffers could take over a child array the caller still needed, even when told not to, so using it again failed.",
+    "https://github.com/visgl/react-map-gl/pull/2644": "Removing the terrain setting from a map left the terrain on. Now it goes away, while terrain that belongs to the map's own style stays.",
+    "https://github.com/openseadragon/openseadragon/pull/3044": "The zoom limits could only be set when the viewer was created. Two new methods change them while it's open.",
+    "https://github.com/geoarrow/geoarrow-c/pull/206": "PostGIS-style shapes carry the ID of their coordinate system, and callers had to parse the header themselves to get it. A new function returns it.",
+    "https://github.com/apache/sedona-db/pull/1716": "Cutting a line at a single point gave NULL when that point was one of the line's own inner vertices. It returns the point now.",
+    "https://github.com/InsightSoftwareConsortium/ITK-Wasm/pull/1634": "Saving one slice of a larger volume wrote the pixels from the start of the volume instead, with no error. Mesh cell values were also filled from the point values."
   }
 }

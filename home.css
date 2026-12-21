@@ -49,7 +49,7 @@ main { position: relative; z-index: 1; }
 .fix .meta { white-space: nowrap; margin-left: 0.2em; font-size: 0.875rem; color: var(--dim); } .fix .meta b { margin-left: 0.35em; font-weight: 400; } .fix .merged .meta b { color: var(--hot); }
 .fixes.short:not(.all) .fix.later, .fixes.short:not(.all) li:not(.merged) { display: none; }
 .more-fixes { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; } .more-fixes:hover { color: var(--hot); }
-.own { margin-top: clamp(4rem, 11vh, 7rem); } .own h3 { font-size: clamp(1.5rem, 2.3vw, 2.2rem); } .own .links { margin-top: 0.8rem; } .links a { margin-right: 1.1rem; }
+.own { margin-top: clamp(4rem, 11vh, 7rem); } .own + .own { margin-top: clamp(2.5rem, 6vh, 4rem); } .own h3 { font-size: clamp(1.5rem, 2.3vw, 2.2rem); } .own .links { margin-top: 0.8rem; } .links a { margin-right: 1.1rem; }
 
 .about { padding: clamp(6rem, 18svh, 12rem) var(--edge) clamp(5rem, 14svh, 9rem); }
 .about .lead { font-size: clamp(1.2rem, 1.7vw, 1.6rem); line-height: 1.4; letter-spacing: -0.015em; }

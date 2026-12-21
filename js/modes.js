@@ -8,7 +8,7 @@ const fmt = new Intl.NumberFormat("en-GB");
 
 export function makeModes({ viewer, cells, readout }) {
   const say = (t) => { readout.textContent = t; };
-  const ink = () => css("--ink"), mark = () => css("--mark");
+  const mark = () => css("--mark");
 
   // one drawing limit for every zoom level
   const budget = {
@@ -48,9 +48,9 @@ export function makeModes({ viewer, cells, readout }) {
         ring.forEach(([x, y], i) => { const p = view.toScreen(x, y); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
         ctx.closePath();
       };
-      // 10x's outline: dark dashes over a white line, so it shows on pale glass and on dark nuclei alike
+      // 10x's outline: dark dashes alone, so it reads as a reference line next to the green fill
       if (r.ref) {
-        path(r.ref); ctx.strokeStyle = ink(); ctx.lineWidth = 2; ctx.stroke();
+        path(r.ref);
         ctx.setLineDash([4, 3]); ctx.strokeStyle = css("--ground"); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
       }
       path(r.ring);
