@@ -36,6 +36,24 @@
     <p class="race-run"><button type="button" data-race disabled>Run the race</button> <span class="race-note" aria-live="polite">It downloads up to <span data-fact="total">—</span>.</span></p>
   </div>
   <p class="after">The view is a window over about a tenth of the slide. The single GeoJSON file can't answer even that without downloading and parsing the whole file. Cutting it into tiles helps with the view, but one measurement for every cell still means fetching every tile. The last row is the layout this page is about.</p>
+  <details class="how">
+    <summary>How the race is run</summary>
+    <p>All five layouts hold the same 37,302 cells from an 11,205 by 7,525 pixel crop of the slide, with 894,720 outline points and the same 19 measurement columns. One script writes all of them, so you can build them again or change the settings and see what moves.</p>
+    <table class="results">
+      <thead><tr><th scope="col">Layout</th><th scope="col">How it's written</th><th scope="col">Read with</th></tr></thead>
+      <tbody>
+        <tr><td>GeoJSON</td><td>One FeatureCollection</td><td>The browser's JSON parser</td></tr>
+        <tr><td>Tiled GeoJSON</td><td>1024 pixel tiles, each cell in the tile its centre falls in</td><td>The browser's JSON parser</td></tr>
+        <tr><td>GeoParquet</td><td>GeoParquet 1.1, WKB outlines with a bbox column, row groups of 4,096 cells, Snappy</td><td>hyparquet 1.35.1</td></tr>
+        <tr><td>Zarr</td><td>Zarr v3, outlines as quarter pixel uint16 points in 512 pixel tiles in Z-order and each measurement as its own array, gzip level 6</td><td>zarrita 0.7.7</td></tr>
+        <tr><td>Zarr + Parquet</td><td>The same Zarr outlines, with the measurements in their own Parquet file</td><td>zarrita and hyparquet</td></tr>
+      </tbody>
+    </table>
+    <p>Every request goes out with the cache turned off. The view is the window from 30 to 60% across the crop and 35 to 65% down it, and the measurement is PTPRC, an immune marker. The clock starts at the first request and stops when the data sits in typed arrays ready to draw, so drawing isn't counted. The bytes are what your browser's Resource Timing reports for those requests.</p>
+    <p>Each press reads every layout once for each question, one after another. A single run can catch a slow moment on the network, so press it two or three times before you trust a small gap. Hover over a time to see how many requests it took.</p>
+    <p>It's one slide with tens of thousands of cells, measured in one browser on one connection. It doesn't measure memory or drawing time. The other numbers on this page were measured on the production system, not in this race.</p>
+    <p>The code is <a href="https://github.com/vinayakgarg20/vinayakgarg20.github.io/blob/main/js/race.js">race.js</a>, <a href="https://github.com/vinayakgarg20/vinayakgarg20.github.io/blob/main/js/race-table.js">race-table.js</a> and <a href="https://github.com/vinayakgarg20/vinayakgarg20.github.io/blob/main/tools/build_formats.py">build_formats.py</a>. If you think a layout is set up unfairly, open an issue and I'll rerun it.</p>
+  </details>
   <p class="source">Data: 10x Genomics Xenium preview data, FFPE human lung cancer, CC BY 4.0.</p>
   </div>
 </section>

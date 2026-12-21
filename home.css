@@ -56,6 +56,7 @@ main { position: relative; z-index: 1; }
 .jobs { margin-top: 2.5rem; display: grid; grid-template-columns: minmax(8rem, 2fr) 5fr; gap: 1.1rem 1.5rem; } .jobs dt { font-weight: 500; } .jobs dd { color: var(--dim); }
 .contact { --slide: max(124vw, 170svh); position: relative; overflow: hidden; padding-top: clamp(5rem, 12svh, 8rem); }
 .write, .say { margin: 0 var(--edge); }
+.contact .offer { max-width: 36em; margin-top: 1rem; color: var(--dim); font-size: clamp(1.05rem, 1.3vw, 1.2rem); text-wrap: pretty; }
 .contact .mail { display: inline-block; margin-top: 0.9rem; font-size: clamp(1.2rem, 2.9vw, 2.9rem); font-weight: 500; letter-spacing: -0.035em; }
 .links button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin-right: 1.1rem; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
 .links button:hover { color: var(--hot); }

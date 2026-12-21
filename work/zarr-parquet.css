@@ -6,6 +6,15 @@
 .zp-demo .after { max-width: 46rem; margin-top: 1.75rem; }
 .zp-demo .source { font-size: 0.9375rem; color: var(--dim); }
 
+/* how the race is run: folded under the table, open for anyone who wants to check the setup */
+.zp-demo .how { max-width: 46rem; margin: 1.75rem 0 1.25rem; border-top: 1px solid var(--faint); border-bottom: 1px solid var(--faint); }
+.zp-demo .how summary { padding: 0.9rem 0; font-weight: 500; cursor: pointer; }
+.zp-demo .how summary:hover { color: var(--hot); }
+.zp-demo .how[open] { padding-bottom: 0.5rem; }
+.zp-demo .how p, .zp-demo .how table { font-size: 1rem; }
+.zp-demo .how table { margin: 0.5rem 0 1.25rem; }
+.zp-demo .how td:first-child { white-space: nowrap; color: var(--ink); }
+
 .cs figure.bars { margin: 2rem 0; }
 .bars ol { margin: 0; padding: 0; list-style: none; font-size: 1rem; }
 .cs .bars li { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) 5.5rem; align-items: center; column-gap: 1rem; margin: 0 0 0.7rem; }
